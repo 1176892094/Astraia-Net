@@ -13,7 +13,7 @@ namespace Astraia;
 
 public static class EventManager
 {
-    internal static readonly Dictionary<Type, IPool> poolData = new();
+    private static readonly Dictionary<Type, IPool> poolData = new();
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void Listen<T>(IEvent<T> data) where T : struct, IEvent

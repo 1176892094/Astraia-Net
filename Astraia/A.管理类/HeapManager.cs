@@ -13,7 +13,7 @@ namespace Astraia;
 
 public static class HeapManager
 {
-    internal static readonly Dictionary<Type, IPool> poolData = new();
+    private static readonly Dictionary<Type, IPool> poolData = new();
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static T Dequeue<T>(params object[] args)
