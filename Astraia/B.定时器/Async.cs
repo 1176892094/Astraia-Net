@@ -12,7 +12,7 @@
 namespace Astraia;
 
 [Serializable]
-public abstract class Async : IAsync, INotifyCompletion
+public abstract class Async : IAwaiter, INotifyCompletion
 {
     public static readonly Task<State> Success = Task.FromResult(State.Success);
     public static readonly Task<State> Failure = Task.FromResult(State.Failure);
@@ -70,10 +70,10 @@ public abstract class Async : IAsync, INotifyCompletion
         return state;
     }
 
-    int IAsync.Id { get; set; }
-    int IAsync.Index { get; set; }
+    int IAwaiter.Id { get; set; }
+    int IAwaiter.Index { get; set; }
 
-    void IAsync.Update(Fixation elapseTime)
+    void IAwaiter.Update(Fixation elapseTime)
     {
         if (owner.GetHashCode() == 0)
         {
@@ -84,7 +84,7 @@ public abstract class Async : IAsync, INotifyCompletion
         Update(elapseTime);
     }
 
-    void IAsync.Reload(Fixation elapseTime)
+    void IAwaiter.Reload(Fixation elapseTime)
     {
         waitTime = elapseTime + duration;
     }

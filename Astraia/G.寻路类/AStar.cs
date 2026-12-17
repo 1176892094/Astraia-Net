@@ -78,7 +78,7 @@ public sealed class AStar : Pathfinding
             var cx = i % width;
             var cy = i / width;
 
-            foreach (var n in Neighbors.Data)
+            foreach (var n in Neighbors.Indices)
             {
                 if (!CanMove(cx, cy, n))
                 {

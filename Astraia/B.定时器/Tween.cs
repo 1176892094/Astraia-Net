@@ -60,4 +60,19 @@ public sealed class Tween : Async
         onUpdate += update;
         return this;
     }
+
+    public Tween Render()
+    {
+        return TimeManager.Render(this);
+    }
+
+    public Tween Physic()
+    {
+        return TimeManager.Physic(this);
+    }
+
+    public Tween Accept()
+    {
+        return TimeManager.Accept(this);
+    }
 }

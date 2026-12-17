@@ -73,7 +73,7 @@ public sealed class FlowField : Pathfinding
 
             var step = steps[i];
 
-            foreach (var n in Neighbors.Data)
+            foreach (var n in Neighbors.Indices)
             {
                 if (!CanMove(cx, cy, n))
                 {
@@ -110,9 +110,9 @@ public sealed class FlowField : Pathfinding
             var best = -1;
             var step = steps[i];
 
-            for (var k = 0; k < Neighbors.Data.Length; k++)
+            for (var k = 0; k < Neighbors.Indices.Length; k++)
             {
-                var n = Neighbors.Data[k];
+                var n = Neighbors.Indices[k];
                 var nx = cx + n.x;
                 var ny = cy + n.y;
 
@@ -146,16 +146,16 @@ public sealed class FlowField : Pathfinding
 
         if (nodes[i] != -1)
         {
-            var n = Neighbors.Data[nodes[i]];
+            var n = Neighbors.Indices[nodes[i]];
             return new Position(n.x, n.y);
         }
 
         var best = -1;
         var step = INF;
 
-        for (var k = 0; k < Neighbors.Data.Length; k++)
+        for (var k = 0; k < Neighbors.Indices.Length; k++)
         {
-            var n = Neighbors.Data[k];
+            var n = Neighbors.Indices[k];
             var nx = cx + n.x;
             var ny = cy + n.y;
 
@@ -173,7 +173,7 @@ public sealed class FlowField : Pathfinding
 
         if (best != -1)
         {
-            var n = Neighbors.Data[best];
+            var n = Neighbors.Indices[best];
             return new Position(n.x, n.y);
         }
 

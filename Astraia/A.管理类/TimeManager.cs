@@ -18,67 +18,68 @@ public static class TimeManager
     private const int PHYSIC = 1;
     private const int ACCEPT = 2;
 
-    private const int RENDER_OFFSET = LENGTH * RENDER;
-    private const int PHYSIC_OFFSET = LENGTH * PHYSIC;
-    private const int ACCEPT_OFFSET = LENGTH * ACCEPT;
-
-    private static readonly IAsync[] items = new IAsync[LENGTH * 3];
-    private static readonly int[] counts = new int[3];
-
-    private static Fixation renderTime;
-    private static Fixation physicTime;
-    private static Fixation acceptTime;
+    private static readonly IAwaiter[] items = new IAwaiter[3 * LENGTH];
+    private static readonly Fixation[] steps = new Fixation[3];
+    private static readonly int[] nodes = new int[3];
 
     public static void RenderUpdate(Fixation elapseTime)
     {
-        renderTime = elapseTime;
-        UpdateModule(RENDER_OFFSET, counts[RENDER], elapseTime);
+        UpdateInternal(RENDER, elapseTime);
     }
 
     public static void PhysicUpdate(Fixation elapseTime)
     {
-        physicTime = elapseTime;
-        UpdateModule(PHYSIC_OFFSET, counts[PHYSIC], elapseTime);
+        UpdateInternal(PHYSIC, elapseTime);
     }
 
     public static void AcceptUpdate(Fixation elapseTime)
     {
-        acceptTime = elapseTime;
-        UpdateModule(ACCEPT_OFFSET, counts[ACCEPT], elapseTime);
+        UpdateInternal(ACCEPT, elapseTime);
     }
 
-    private static void UpdateModule(int offset, int count, Fixation elapseTime)
+    private static void UpdateInternal(int offset, Fixation elapseTime)
     {
+        var index = offset * LENGTH;
+        var count = nodes[offset];
+
+        steps[offset] = elapseTime;
         for (var i = count - 1; i >= 0; i--)
         {
-            items[offset + i].Update(elapseTime);
+            items[index + i].Update(elapseTime);
         }
     }
 
-    internal static void Register<T>(T item) where T : IAsync
+    internal static void Dispose()
+    {
+        Array.Clear(items, 0, items.Length);
+        Array.Clear(steps, 0, steps.Length);
+        Array.Clear(nodes, 0, nodes.Length);
+    }
+
+    internal static void Register<T>(T item) where T : IAwaiter
     {
         var module = item.Index;
 
         var offset = module * LENGTH;
 
-        var count = counts[module];
+        var count = nodes[module];
 
         var id = offset + count;
 
-        counts[module]++;
+        nodes[module]++;
 
         item.Id = id;
 
         items[id] = item;
     }
 
-    internal static void UnRegister<T>(T item) where T : IAsync
+    internal static void UnRegister<T>(T item) where T : IAwaiter
     {
         var module = item.Index;
 
         var offset = module * LENGTH;
 
-        var count = --counts[module];
+        var count = --nodes[module];
 
         var last = offset + count;
 
@@ -96,7 +97,7 @@ public static class TimeManager
         item.Id = -1;
     }
 
-    internal static T Render<T>(T item) where T : IAsync
+    internal static T Render<T>(T item) where T : IAwaiter
     {
         if (item.Index != RENDER)
         {
@@ -105,11 +106,11 @@ public static class TimeManager
             Register(item);
         }
 
-        item.Reload(renderTime);
+        item.Reload(steps[RENDER]);
         return item;
     }
 
-    internal static T Physic<T>(T item) where T : IAsync
+    internal static T Physic<T>(T item) where T : IAwaiter
     {
         if (item.Index != PHYSIC)
         {
@@ -118,11 +119,11 @@ public static class TimeManager
             Register(item);
         }
 
-        item.Reload(physicTime);
+        item.Reload(steps[PHYSIC]);
         return item;
     }
 
-    internal static T Accept<T>(T item) where T : IAsync
+    internal static T Accept<T>(T item) where T : IAwaiter
     {
         if (item.Index != ACCEPT)
         {
@@ -131,12 +132,12 @@ public static class TimeManager
             Register(item);
         }
 
-        item.Reload(acceptTime);
+        item.Reload(steps[ACCEPT]);
         return item;
     }
 }
 
-internal interface IAsync
+internal interface IAwaiter
 {
     int Id { get; set; }
     int Index { get; set; }

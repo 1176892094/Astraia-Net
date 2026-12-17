@@ -78,4 +78,19 @@ public sealed class Watch : Async
         progress = count;
         return this;
     }
+
+    public Watch Render()
+    {
+        return TimeManager.Render(this);
+    }
+
+    public Watch Physic()
+    {
+        return TimeManager.Physic(this);
+    }
+
+    public Watch Accept()
+    {
+        return TimeManager.Accept(this);
+    }
 }
