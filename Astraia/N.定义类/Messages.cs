@@ -17,7 +17,7 @@ public readonly record struct VariableModified : IEvent;
 
 public readonly record struct LobbyDisconnect : IEvent;
 
-public readonly record struct LobbyUpdate(List<Lobby> rooms) : IEvent;
+public readonly record struct LobbyUpdate(List<KcpRoom> rooms) : IEvent;
 
 public readonly record struct LobbyCreate(int index, string address) : IEvent;
 

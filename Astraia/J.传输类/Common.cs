@@ -114,8 +114,109 @@ internal enum Opcode : byte
     断连 = 4
 }
 
-internal enum SyncMode : byte
+internal enum Message : byte
 {
-    服务器,
-    客户端
+    身份验证成功 = 1,
+    请求进入大厅 = 2,
+    进入大厅成功 = 3,
+    请求创建房间 = 4,
+    创建房间成功 = 5,
+    请求加入房间 = 6,
+    加入房间成功 = 7,
+    请求离开房间 = 8,
+    离开房间成功 = 9,
+    请求移除玩家 = 10,
+    断开玩家连接 = 11,
+    更新房间数据 = 12,
+    同步网络数据 = 13
+}
+
+public record struct KcpRoom
+{
+    public int Host;
+    public int Count;
+    public int Index;
+    public Room Type;
+    public string Id;
+    public string Name;
+    public string Data;
+    public List<int> Members;
+
+    internal static void Write(MemoryWriter writer, List<KcpRoom> value)
+    {
+        writer.WriteInt32(value.Count);
+        foreach (var i in value)
+        {
+            writer.WriteInt32(i.Host);
+            writer.WriteInt32(i.Count);
+            writer.WriteInt32(i.Index);
+            writer.WriteByte((byte)i.Type);
+            writer.WriteString(i.Id);
+            writer.WriteString(i.Name);
+            writer.WriteString(i.Data);
+            writer.WriteInt32(i.Members.Count);
+            foreach (var m in i.Members)
+            {
+                writer.WriteInt32(m);
+            }
+        }
+    }
+
+    internal static List<KcpRoom> Read(MemoryReader reader)
+    {
+        var count = reader.ReadInt32();
+        var result = new List<KcpRoom>(count);
+        for (var i = 0; i < count; i++)
+        {
+            var item = new KcpRoom();
+            item.Host = reader.ReadInt32();
+            item.Count = reader.ReadInt32();
+            item.Index = reader.ReadInt32();
+            item.Type = (Room)reader.ReadByte();
+            item.Id = reader.ReadString();
+            item.Name = reader.ReadString();
+            item.Data = reader.ReadString();
+
+            var members = reader.ReadInt32();
+            item.Members = new List<int>(members);
+            for (var j = 0; j < members; j++)
+            {
+                item.Members.Add(reader.ReadInt32());
+            }
+
+            result.Add(item);
+        }
+
+        return result;
+    }
+
+    public override string ToString()
+    {
+        var builder = new StringBuilder(256);
+
+        builder.AppendLine("<KcpRoom>");
+        builder.Append("  <Host>").Append(Host).AppendLine("</Host>");
+        builder.Append("  <Count>").Append(Count).AppendLine("</Count>");
+        builder.Append("  <Index>").Append(Index).AppendLine("</Index>");
+        builder.Append("  <Type>").Append(Type).AppendLine("</Type>");
+        builder.Append("  <Id>").Append(Id).AppendLine("</Id>");
+        builder.Append("  <Name>").Append(Name).AppendLine("</Name>");
+        builder.Append("  <Data>").Append(Data).AppendLine("</Data>");
+        builder.AppendLine("  <Members>");
+        foreach (var member in Members)
+        {
+            builder.Append("    <Member>").Append(member).AppendLine("</Member>");
+        }
+
+        builder.AppendLine("  </Members>");
+        builder.AppendLine("</KcpRoom>");
+        return builder.ToString();
+    }
+
+    public enum Room : byte
+    {
+        公开,
+        私有,
+        锁定
+    }
 }

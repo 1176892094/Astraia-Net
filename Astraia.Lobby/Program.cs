@@ -17,8 +17,8 @@ namespace Astraia;
 
 internal static class Program
 {
-    private static readonly Dictionary<string, Lobby> rooms = new Dictionary<string, Lobby>();
-    private static readonly Dictionary<int, Lobby> clients = new Dictionary<int, Lobby>();
+    private static readonly Dictionary<string, KcpRoom> rooms = new Dictionary<string, KcpRoom>();
+    private static readonly Dictionary<int, KcpRoom> clients = new Dictionary<int, KcpRoom>();
     private static readonly HashSet<int> connections = new HashSet<int>();
     private static readonly Queue<int> indices = new Queue<int>();
 
@@ -116,7 +116,7 @@ internal static class Program
         if (request.HttpMethod == "GET" && request.Url!.AbsolutePath == "/api/compressed/servers")
         {
             var writer = MemoryWriter.Pop();
-            writer.WriteLobby(Rooms);
+            KcpRoom.Write(writer, Rooms);
             try
             {
                 response.StatusCode = (int)HttpStatusCode.OK;
@@ -138,13 +138,13 @@ internal static class Program
         public ushort ServerPort { get; set; } = 8080;
     }
 
-    public static List<Lobby> Rooms => rooms.Values.ToList();
+    public static List<KcpRoom> Rooms => rooms.Values.ToList();
 
     public static void Connect(int clientId)
     {
         connections.Add(clientId);
         using var writer = MemoryWriter.Pop();
-        writer.WriteByte((byte)Lobby.Info.身份验证成功);
+        writer.WriteByte((byte)Message.身份验证成功);
         connection.SendToClient(clientId, writer);
     }
 
@@ -153,8 +153,8 @@ internal static class Program
         try
         {
             using var reader = MemoryReader.Pop(segment);
-            var opcode = (Lobby.Info)reader.ReadByte();
-            if (opcode == Lobby.Info.请求进入大厅)
+            var opcode = (Message)reader.ReadByte();
+            if (opcode == Message.请求进入大厅)
             {
                 if (connections.Remove(clientId))
                 {
@@ -162,12 +162,12 @@ internal static class Program
                     if (serverId == setting.ServerId)
                     {
                         using var writer = MemoryWriter.Pop();
-                        writer.WriteByte((byte)Lobby.Info.进入大厅成功);
+                        writer.WriteByte((byte)Message.进入大厅成功);
                         connection.SendToClient(clientId, writer);
                     }
                 }
             }
-            else if (opcode == Lobby.Info.请求创建房间)
+            else if (opcode == Message.请求创建房间)
             {
                 Disconnect(clientId);
                 string id;
@@ -176,14 +176,14 @@ internal static class Program
                     id = Seed.Next(0xAAAAAA, 0xFFFFFF).ToString("X6");
                 } while (rooms.ContainsKey(id));
 
-                var room = new Lobby
+                var room = new KcpRoom
                 {
                     Id = id,
                     Host = clientId,
                     Name = reader.ReadString(),
                     Data = reader.ReadString(),
                     Count = reader.ReadInt32(),
-                    Type = (Lobby.Room)reader.ReadInt32(),
+                    Type = (KcpRoom.Room)reader.ReadInt32(),
                     Index = indices.Count > 0 ? indices.Dequeue() : ++counter,
                     Members = new List<int>(),
                 };
@@ -193,12 +193,12 @@ internal static class Program
                 Log.Info("客户端 {0} 创建房间。 房间名称: {1} 房间数: {2} 连接数: {3}".Format(clientId, room.Name, rooms.Count, clients.Count));
 
                 using var writer = MemoryWriter.Pop();
-                writer.WriteByte((byte)Lobby.Info.创建房间成功);
+                writer.WriteByte((byte)Message.创建房间成功);
                 writer.WriteInt32(room.Index);
                 writer.WriteString(room.Id);
                 connection.SendToClient(clientId, writer);
             }
-            else if (opcode == Lobby.Info.请求加入房间)
+            else if (opcode == Message.请求加入房间)
             {
                 Disconnect(clientId);
                 var roomId = reader.ReadString();
@@ -209,7 +209,7 @@ internal static class Program
                     Log.Info("客户端 {0} 加入房间。 房间名称: {1} 房间数: {2} 连接数: {3}".Format(clientId, room.Name, rooms.Count, clients.Count));
 
                     using var writer = MemoryWriter.Pop();
-                    writer.WriteByte((byte)Lobby.Info.加入房间成功);
+                    writer.WriteByte((byte)Message.加入房间成功);
                     writer.WriteInt32(clientId);
                     connection.SendToClient(clientId, writer);
                     connection.SendToClient(room.Host, writer);
@@ -217,26 +217,26 @@ internal static class Program
                 else
                 {
                     using var writer = MemoryWriter.Pop();
-                    writer.WriteByte((byte)Lobby.Info.离开房间成功);
+                    writer.WriteByte((byte)Message.离开房间成功);
                     connection.SendToClient(clientId, writer);
                 }
             }
-            else if (opcode == Lobby.Info.更新房间数据)
+            else if (opcode == Message.更新房间数据)
             {
                 if (clients.TryGetValue(clientId, out var room))
                 {
                     room.Name = reader.ReadString();
                     room.Data = reader.ReadString();
                     room.Count = reader.ReadInt32();
-                    room.Type = (Lobby.Room)reader.ReadInt32();
+                    room.Type = (KcpRoom.Room)reader.ReadInt32();
                     clients[clientId] = room;
                 }
             }
-            else if (opcode == Lobby.Info.请求离开房间)
+            else if (opcode == Message.请求离开房间)
             {
                 Disconnect(clientId);
             }
-            else if (opcode == Lobby.Info.同步网络数据)
+            else if (opcode == Message.同步网络数据)
             {
                 var agentId = reader.ReadInt32();
                 var message = reader.ReadArraySegment();
@@ -254,7 +254,7 @@ internal static class Program
                         if (room.Members.Contains(agentId))
                         {
                             using var writer = MemoryWriter.Pop();
-                            writer.WriteByte((byte)Lobby.Info.同步网络数据);
+                            writer.WriteByte((byte)Message.同步网络数据);
                             writer.WriteArraySegment(message);
                             connection.SendToClient(agentId, writer, channel);
                         }
@@ -262,14 +262,14 @@ internal static class Program
                     else
                     {
                         using var writer = MemoryWriter.Pop();
-                        writer.WriteByte((byte)Lobby.Info.同步网络数据);
+                        writer.WriteByte((byte)Message.同步网络数据);
                         writer.WriteArraySegment(message);
                         writer.WriteInt32(clientId);
                         connection.SendToClient(room.Host, writer, channel);
                     }
                 }
             }
-            else if (opcode == Lobby.Info.请求移除玩家)
+            else if (opcode == Message.请求移除玩家)
             {
                 var agentId = reader.ReadInt32();
                 Disconnect(agentId);
@@ -289,7 +289,7 @@ internal static class Program
             if (room.Host == clientId) // 主机断开
             {
                 using var writer = MemoryWriter.Pop();
-                writer.WriteByte((byte)Lobby.Info.离开房间成功);
+                writer.WriteByte((byte)Message.离开房间成功);
                 foreach (var member in room.Members)
                 {
                     connection.SendToClient(member, writer);
@@ -306,7 +306,7 @@ internal static class Program
             if (room.Members.Remove(clientId))
             {
                 using var writer = MemoryWriter.Pop();
-                writer.WriteByte((byte)Lobby.Info.断开玩家连接);
+                writer.WriteByte((byte)Message.断开玩家连接);
                 writer.WriteInt32(clientId);
                 connection.SendToClient(room.Host, writer);
                 clients.Remove(clientId);

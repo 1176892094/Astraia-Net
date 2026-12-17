@@ -29,7 +29,7 @@ internal sealed class NetworkAuthority : Transport
     internal string roomName;
     internal string roomData;
     internal string roomGuid;
-    internal Lobby.Room roomMode;
+    internal KcpRoom.Room roomMode;
 
     public bool isRunner => isServer || isClient;
     public bool isActive => state == State.Success;
@@ -53,7 +53,7 @@ internal sealed class NetworkAuthority : Transport
     {
         var readData = await Host.Http.GetByteArrayAsync("http://{0}:{1}/api/compressed/servers".Format(address, port));
         using var reader = MemoryReader.Pop(readData);
-        var readList = reader.ReadLobby();
+        var readList = KcpRoom.Read(reader);
         EventManager.Invoke(new LobbyUpdate(readList));
         Log.Info(string.Join('\n', readList));
     }
@@ -61,7 +61,7 @@ internal sealed class NetworkAuthority : Transport
     internal void Submit()
     {
         using var writer = MemoryWriter.Pop();
-        writer.WriteByte((byte)Lobby.Info.更新房间数据);
+        writer.WriteByte((byte)Message.更新房间数据);
         writer.WriteString(roomName);
         writer.WriteString(roomData);
         writer.WriteInt32(maxPlayer);
@@ -97,26 +97,26 @@ internal sealed class NetworkAuthority : Transport
         try
         {
             using var reader = MemoryReader.Pop(segment);
-            var opcode = (Lobby.Info)reader.ReadByte();
-            if (opcode == Lobby.Info.身份验证成功)
+            var opcode = (Message)reader.ReadByte();
+            if (opcode == Message.身份验证成功)
             {
                 using var writer = MemoryWriter.Pop();
-                writer.WriteByte((byte)Lobby.Info.请求进入大厅);
+                writer.WriteByte((byte)Message.请求进入大厅);
                 writer.WriteString(roomGuid);
                 Instance.SendToServer(writer);
             }
-            else if (opcode == Lobby.Info.进入大厅成功)
+            else if (opcode == Message.进入大厅成功)
             {
                 state = State.Success;
                 Update();
             }
-            else if (opcode == Lobby.Info.创建房间成功)
+            else if (opcode == Message.创建房间成功)
             {
                 var index = reader.ReadInt32();
                 Instance.address = reader.ReadString();
                 EventManager.Invoke(new LobbyCreate(index, Instance.address));
             }
-            else if (opcode == Lobby.Info.加入房间成功)
+            else if (opcode == Message.加入房间成功)
             {
                 if (isServer)
                 {
@@ -132,7 +132,7 @@ internal sealed class NetworkAuthority : Transport
                     client.onConnect(serverId);
                 }
             }
-            else if (opcode == Lobby.Info.离开房间成功)
+            else if (opcode == Message.离开房间成功)
             {
                 if (isClient)
                 {
@@ -140,7 +140,7 @@ internal sealed class NetworkAuthority : Transport
                     client.onDisconnect(serverId);
                 }
             }
-            else if (opcode == Lobby.Info.同步网络数据)
+            else if (opcode == Message.同步网络数据)
             {
                 var message = reader.ReadArraySegment();
                 if (isServer)
@@ -157,7 +157,7 @@ internal sealed class NetworkAuthority : Transport
                     client.onReceive(message, pass);
                 }
             }
-            else if (opcode == Lobby.Info.断开玩家连接)
+            else if (opcode == Message.断开玩家连接)
             {
                 if (isServer)
                 {
@@ -182,7 +182,7 @@ internal sealed class NetworkAuthority : Transport
         if (players.TryGetValue(clientId, out var playerId))
         {
             using var writer = MemoryWriter.Pop();
-            writer.WriteByte((byte)Lobby.Info.同步网络数据);
+            writer.WriteByte((byte)Message.同步网络数据);
             writer.WriteInt32(playerId);
             writer.WriteArraySegment(segment);
             Instance.SendToServer(writer);
@@ -192,7 +192,7 @@ internal sealed class NetworkAuthority : Transport
     public override void SendToServer(ArraySegment<byte> segment, int pass = Pass.KCP)
     {
         using var writer = MemoryWriter.Pop();
-        writer.WriteByte((byte)Lobby.Info.同步网络数据);
+        writer.WriteByte((byte)Message.同步网络数据);
         writer.WriteInt32(0);
         writer.WriteArraySegment(segment);
         Instance.SendToServer(writer);
@@ -202,7 +202,7 @@ internal sealed class NetworkAuthority : Transport
     {
         isServer = true;
         using var writer = MemoryWriter.Pop();
-        writer.WriteByte((byte)Lobby.Info.请求创建房间);
+        writer.WriteByte((byte)Message.请求创建房间);
         writer.WriteString(roomName);
         writer.WriteString(roomData);
         writer.WriteInt32(maxPlayer);
@@ -216,7 +216,7 @@ internal sealed class NetworkAuthority : Transport
         {
             isServer = false;
             using var writer = MemoryWriter.Pop();
-            writer.WriteByte((byte)Lobby.Info.请求离开房间);
+            writer.WriteByte((byte)Message.请求离开房间);
             Instance.SendToServer(writer);
         }
     }
@@ -226,7 +226,7 @@ internal sealed class NetworkAuthority : Transport
         if (players.TryGetValue(clientId, out var playerId))
         {
             using var writer = MemoryWriter.Pop();
-            writer.WriteByte((byte)Lobby.Info.请求移除玩家);
+            writer.WriteByte((byte)Message.请求移除玩家);
             writer.WriteInt32(playerId);
             Instance.SendToServer(writer);
         }
@@ -236,7 +236,7 @@ internal sealed class NetworkAuthority : Transport
     {
         isClient = true;
         using var writer = MemoryWriter.Pop();
-        writer.WriteByte((byte)Lobby.Info.请求加入房间);
+        writer.WriteByte((byte)Message.请求加入房间);
         writer.WriteString(Instance.address);
         Instance.SendToServer(writer);
     }
@@ -247,7 +247,7 @@ internal sealed class NetworkAuthority : Transport
         {
             isClient = false;
             using var writer = MemoryWriter.Pop();
-            writer.WriteByte((byte)Lobby.Info.请求离开房间);
+            writer.WriteByte((byte)Message.请求离开房间);
             Instance.SendToServer(writer);
         }
     }
@@ -265,59 +265,4 @@ internal sealed class NetworkAuthority : Transport
     public override void ServerEarlyUpdate() { }
 
     public override void ServerAfterUpdate() { }
-}
-
-[Serializable]
-public record struct Lobby
-{
-    public int Host;
-    public int Count;
-    public int Index;
-    public Room Type;
-    public string Id;
-    public string Name;
-    public string Data;
-    public List<int> Members;
-
-    public override string ToString()
-    {
-        var builder = new StringBuilder();
-        builder.Append("Host = ");
-        builder.Append(Host.ToString());
-        builder.Append(", Count = ");
-        builder.Append(Count.ToString());
-        builder.Append(", Index = ");
-        builder.Append(Index.ToString());
-        builder.Append(", Type = ");
-        builder.Append(Type.ToString());
-        builder.Append(", Id = ");
-        builder.Append(Id);
-        builder.Append(", Name = ");
-        builder.Append(Name);
-        return builder.ToString();
-    }
-
-    internal enum Info : byte
-    {
-        身份验证成功 = 1,
-        请求进入大厅 = 2,
-        进入大厅成功 = 3,
-        请求创建房间 = 4,
-        创建房间成功 = 5,
-        请求加入房间 = 6,
-        加入房间成功 = 7,
-        请求离开房间 = 8,
-        离开房间成功 = 9,
-        请求移除玩家 = 10,
-        断开玩家连接 = 11,
-        更新房间数据 = 12,
-        同步网络数据 = 13,
-    }
-
-    public enum Room : byte
-    {
-        公开,
-        私有,
-        锁定,
-    }
 }
