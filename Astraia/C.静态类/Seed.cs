@@ -11,56 +11,48 @@
 
 namespace Astraia;
 
-[Serializable]
 public static class Seed
 {
-    [ThreadStatic]
-    private static Random random;
-
-    private static Random Random => random ??= new Random(Environment.TickCount);
-
-    public static int signValue => Random.Next(2) == 0 ? 1 : -1;
-    public static float floatValue => (float)Random.NextDouble();
-    public static float percentValue => (float)Random.NextDouble() * 100f;
+    private static Random random = unchecked((int)DateTime.Now.Ticks);
 
     public static int Next()
     {
-        return Random.Next();
+        return random.Next();
     }
 
     public static int Next(int max)
     {
-        return Random.Next(max);
+        return random.Next(max);
     }
 
     public static int Next(int min, int max)
     {
-        return Random.Next(min, max);
+        return random.Next(min, max);
     }
 
-    public static int NextSign(int min, int max)
+    public static int Sign(int min, int max)
     {
-        return Random.Next(min, max) * signValue;
+        return random.Sign(min, max);
     }
 
     public static Fixation Next(Fixation max)
     {
-        return new Fixation(Random.Next(max.value));
+        return random.Next(max);
     }
 
     public static Fixation Next(Fixation min, Fixation max)
     {
-        return new Fixation(Random.Next(min.value, max.value));
+        return random.Next(min, max);
     }
 
-    public static Fixation NextSign(Fixation min, Fixation max)
+    public static Fixation Sign(Fixation min, Fixation max)
     {
-        return new Fixation(Random.Next(min.value, max.value)) * signValue;
+        return random.Sign(min, max);
     }
 
-    public static void NextBytes(byte[] bytes)
+    public static Fixation Percent()
     {
-        Random.NextBytes(bytes);
+        return random.Next(100f);
     }
 
     public static T Next<T>(IList<T> source)
@@ -86,17 +78,17 @@ public static class Seed
 
     public static T Next<T>() where T : unmanaged, Enum
     {
-        return Enum<T>.Values[Random.Next(Enum<T>.Values.Length)];
+        return Enum<T>.Values[random.Next(Enum<T>.Values.Length)];
     }
 
     public static T Next<T>(T maxValue) where T : unmanaged, Enum
     {
-        return Enum<T>.Values[Random.Next(maxValue.Index() + 1)];
+        return Enum<T>.Values[random.Next(maxValue.Index() + 1)];
     }
 
     public static T Next<T>(T minValue, T maxValue) where T : unmanaged, Enum
     {
-        return Enum<T>.Values[Random.Next(minValue.Index(), maxValue.Index() + 1)];
+        return Enum<T>.Values[random.Next(minValue.Index(), maxValue.Index() + 1)];
     }
 
     public static T[] Array<T>() where T : unmanaged, Enum

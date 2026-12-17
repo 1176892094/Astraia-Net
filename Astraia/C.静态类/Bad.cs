@@ -16,7 +16,7 @@ internal static class Bad
     private sealed class Node
     {
         public readonly Dictionary<char, int> Next = new();
-        public int Fail;
+        public int Index;
         public int Length;
     }
 
@@ -27,6 +27,11 @@ internal static class Bad
         nodes.Clear();
         nodes.Add(new Node());
 
+        if (string.IsNullOrEmpty(text))
+        {
+            return;
+        }
+
         var start = 0;
         for (var i = 0; i <= text.Length; i++)
         {
@@ -35,7 +40,7 @@ internal static class Bad
                 var count = i - start;
                 if (count > 0)
                 {
-                    var word = text.AsSpan(start, count).Trim();
+                    var word = text.Substring(start, count).Trim();
                     if (word.Length > 0)
                     {
                         Add(word);
@@ -49,7 +54,7 @@ internal static class Bad
         Build();
     }
 
-    private static void Add(ReadOnlySpan<char> word)
+    private static void Add(string word)
     {
         var current = 0;
 
@@ -75,7 +80,7 @@ internal static class Bad
         foreach (var item in nodes[0].Next)
         {
             queue.Enqueue(item.Value);
-            nodes[item.Value].Fail = 0;
+            nodes[item.Value].Index = 0;
         }
 
         while (queue.Count > 0)
@@ -86,22 +91,19 @@ internal static class Bad
             {
                 queue.Enqueue(child);
 
-                var fail = nodes[current].Fail;
+                var index = nodes[current].Index;
 
                 int next;
-                while (fail != 0 && !nodes[fail].Next.TryGetValue(c, out next))
+                while (index != 0 && !nodes[index].Next.TryGetValue(c, out next))
                 {
-                    fail = nodes[fail].Fail;
+                    index = nodes[index].Index;
                 }
 
-                nodes[child].Fail = nodes[fail].Next.TryGetValue(c, out next) ? next : 0;
+                nodes[child].Index = nodes[index].Next.TryGetValue(c, out next) ? next : 0;
 
-                var failNode = nodes[child].Fail;
+                var item = nodes[child].Index;
 
-                if (nodes[failNode].Length > nodes[child].Length)
-                {
-                    nodes[child].Length = nodes[failNode].Length;
-                }
+                nodes[child].Length = Math.Max(nodes[child].Length, nodes[item].Length);
             }
         }
     }
@@ -113,9 +115,9 @@ internal static class Bad
             return text;
         }
 
-        var buffer = text.Length <= 256 ? stackalloc char[text.Length] : new char[text.Length];
+        var buffer = new char[text.Length];
 
-        if (TryFilter(text.AsSpan(), buffer, mask))
+        if (TryFilter(text, buffer, mask))
         {
             return new string(buffer);
         }
@@ -123,9 +125,9 @@ internal static class Bad
         return text;
     }
 
-    private static bool TryFilter(ReadOnlySpan<char> input, Span<char> output, char mask = '*')
+    private static bool TryFilter(string input, char[] output, char mask)
     {
-        input.CopyTo(output);
+        input.CopyTo(0, output, 0, input.Length);
 
         var bad = false;
 
@@ -163,7 +165,7 @@ internal static class Bad
                 return next;
             }
 
-            state = nodes[state].Fail;
+            state = nodes[state].Index;
         }
 
         return nodes[0].Next.TryGetValue(c, out next) ? next : 0;

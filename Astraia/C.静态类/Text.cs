@@ -41,4 +41,56 @@ internal static class Text
     {
         return Encoding.GetMaxByteCount(count);
     }
+
+    public static string Compress(string data)
+    {
+        if (!string.IsNullOrEmpty(data))
+        {
+            var reason = Compress(GetBytes(data));
+            return Convert.ToBase64String(reason);
+        }
+
+        return data;
+    }
+
+    public static string Decompress(string data)
+    {
+        if (!string.IsNullOrEmpty(data))
+        {
+            var reason = Convert.FromBase64String(data);
+            return GetString(Decompress(reason));
+        }
+
+        return data;
+    }
+
+    public static byte[] Compress(byte[] bytes)
+    {
+        if (bytes != null && bytes.Length != 0)
+        {
+            using var output = new MemoryStream();
+            using (var gzip = new GZipStream(output, CompressionMode.Compress, true))
+            {
+                gzip.Write(bytes, 0, bytes.Length);
+            }
+
+            return output.ToArray();
+        }
+
+        return bytes;
+    }
+
+    public static byte[] Decompress(byte[] bytes)
+    {
+        if (bytes != null && bytes.Length != 0)
+        {
+            using var input = new MemoryStream(bytes);
+            using var gzip = new GZipStream(input, CompressionMode.Decompress);
+            using var output = new MemoryStream();
+            gzip.CopyTo(output);
+            return output.ToArray();
+        }
+
+        return bytes;
+    }
 }

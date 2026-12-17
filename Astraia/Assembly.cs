@@ -10,6 +10,7 @@
 // *********************************************************************************
 
 global using System;
+global using System.Xml;
 global using System.Text;
 global using System.Linq;
 global using System.Diagnostics;
@@ -24,7 +25,6 @@ global using System.Net.NetworkInformation;
 global using System.Net.Sockets;
 global using System.IO;
 global using System.IO.Compression;
-global using System.Security.Cryptography;
 global using State = Astraia.Async.State;
 
 [assembly: InternalsVisibleTo("Astraia.Net")]
