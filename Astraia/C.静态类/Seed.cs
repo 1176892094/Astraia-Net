@@ -13,7 +13,7 @@ namespace Astraia;
 
 public static class Seed
 {
-    private static Random random = unchecked((int)DateTime.Now.Ticks);
+    private static Random random = new(unchecked((int)DateTime.Now.Ticks));
 
     public static int Next()
     {
@@ -33,6 +33,11 @@ public static class Seed
     public static int Sign(int min, int max)
     {
         return random.Sign(min, max);
+    }
+
+    public static int Integer()
+    {
+        return random;
     }
 
     public static Fixation Next(Fixation max)

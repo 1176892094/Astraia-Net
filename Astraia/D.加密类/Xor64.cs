@@ -14,7 +14,6 @@ namespace Astraia;
 [Serializable]
 public struct Xor64 : IEquatable<Xor64>
 {
-    private static readonly long Ticks = DateTime.Now.Ticks;
     public long origin;
     public long buffer;
     public long offset;
@@ -25,7 +24,7 @@ public struct Xor64 : IEquatable<Xor64>
         get
         {
             var value = origin ^ offset;
-            if (buffer != ((offset >> 8) ^ value))
+            if (buffer != ((offset << 8) ^ value))
             {
                 EventManager.Invoke(new VariableModified());
                 throw new InvalidOperationException();
@@ -36,17 +35,17 @@ public struct Xor64 : IEquatable<Xor64>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         set
         {
-            offset = Ticks;
+            offset = Seed.Integer();
             origin = value ^ offset;
-            buffer = (offset >> 8) ^ value;
+            buffer = (offset << 8) ^ value;
         }
     }
 
-    public Xor64(long value = 0)
+    public Xor64(long value)
     {
-        offset = Ticks;
+        offset = Seed.Integer();
         origin = value ^ offset;
-        buffer = (offset >> 8) ^ value;
+        buffer = (offset << 8) ^ value;
     }
 
     public static implicit operator long(Xor64 data)

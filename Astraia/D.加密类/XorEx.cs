@@ -14,7 +14,6 @@ namespace Astraia;
 [Serializable]
 public struct XorEx : IEquatable<XorEx>
 {
-    private static readonly int Ticks = (int)DateTime.Now.Ticks;
     public byte[] origin;
     public int buffer;
     public int offset;
@@ -39,7 +38,7 @@ public struct XorEx : IEquatable<XorEx>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         set
         {
-            offset = Ticks;
+            offset = Seed.Integer();
             origin = value;
             buffer = GetHashCode();
         }
@@ -47,8 +46,7 @@ public struct XorEx : IEquatable<XorEx>
 
     public XorEx(byte[] value)
     {
-        buffer = 0;
-        offset = Ticks;
+        offset = Seed.Integer();
         origin = value;
         buffer = GetHashCode();
     }

@@ -25,6 +25,7 @@ global using System.Net.NetworkInformation;
 global using System.Net.Sockets;
 global using System.IO;
 global using System.IO.Compression;
+global using System.Reflection;
 global using State = Astraia.Async.State;
 
 [assembly: InternalsVisibleTo("Astraia.Net")]

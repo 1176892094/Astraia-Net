@@ -14,7 +14,6 @@ namespace Astraia;
 [Serializable]
 public struct Xor32 : IEquatable<Xor32>
 {
-    private static readonly int Ticks = (int)DateTime.Now.Ticks;
     public int origin;
     public int buffer;
     public int offset;
@@ -36,15 +35,15 @@ public struct Xor32 : IEquatable<Xor32>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         set
         {
-            offset = Ticks;
+            offset = Seed.Integer();
             origin = value ^ offset;
             buffer = (offset >> 8) ^ value;
         }
     }
 
-    public Xor32(int value = 0)
+    public Xor32(int value)
     {
-        offset = Ticks;
+        offset = Seed.Integer();
         origin = value ^ offset;
         buffer = (offset >> 8) ^ value;
     }
