@@ -73,6 +73,17 @@ public static class StringExtensions
         return string.IsNullOrEmpty(result);
     }
 
+    public static int GetHash(this string name)
+    {
+        var result = 23;
+        foreach (var c in name)
+        {
+            result = result * 31 + c;
+        }
+
+        return result;
+    }
+
     public static string Mask(this string result, char mask = '*')
     {
         return Bad.Filter(result, mask);

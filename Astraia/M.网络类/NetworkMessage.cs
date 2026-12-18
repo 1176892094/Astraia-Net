@@ -40,13 +40,7 @@ internal static class NetworkMessage
 
     public static ushort Id(string name)
     {
-        var result = 23U;
-        foreach (var c in name)
-        {
-            result = result * 31 + c;
-        }
-
-        return (ushort)result;
+        return (ushort)name.GetHash();
     }
 }
 
