@@ -12,7 +12,7 @@
 namespace Astraia;
 
 [Serializable]
-public struct XorEx : IEquatable<XorEx>
+public struct Bytes : IEquatable<Bytes>
 {
     public byte[] origin;
     public int buffer;
@@ -44,31 +44,31 @@ public struct XorEx : IEquatable<XorEx>
         }
     }
 
-    public XorEx(byte[] value)
+    public Bytes(byte[] value)
     {
         offset = Seed.Integer();
         origin = value;
         buffer = GetHashCode();
     }
 
-    public static implicit operator byte[](XorEx variable)
+    public static implicit operator byte[](Bytes variable)
     {
         return variable.Value;
     }
 
-    public static implicit operator XorEx(byte[] value)
+    public static implicit operator Bytes(byte[] value)
     {
-        return new XorEx(value);
+        return new Bytes(value);
     }
 
-    public bool Equals(XorEx other)
+    public bool Equals(Bytes other)
     {
         return Value == other.Value;
     }
 
     public override bool Equals(object obj)
     {
-        return obj is XorEx other && Equals(other);
+        return obj is Bytes other && Equals(other);
     }
 
     public override string ToString()
@@ -78,16 +78,15 @@ public struct XorEx : IEquatable<XorEx>
 
     public override unsafe int GetHashCode()
     {
-        long result = offset;
+        ulong result = (uint)offset;
 
         fixed (byte* ptr = origin)
         {
             var count = origin.Length / 8;
-
-            var lpt = (long*)ptr;
+            var index = (ulong*)ptr;
             for (var i = 0; i < count; i++)
             {
-                result = (result * 31) ^ lpt[i];
+                result = (result * 31) ^ index[i];
             }
 
             for (var i = count * 8; i < origin.Length; i++)

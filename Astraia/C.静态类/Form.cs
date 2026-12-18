@@ -168,4 +168,57 @@ internal static class Form
 
         return y;
     }
+
+    public static object Convert(string reason, Type item)
+    {
+        if (item == typeof(string))
+        {
+            return reason;
+        }
+
+        if (string.IsNullOrEmpty(reason))
+        {
+            if (item.IsValueType)
+            {
+                return Activator.CreateInstance(item);
+            }
+
+            return string.Empty;
+        }
+
+        if (item.IsEnum)
+        {
+            return Enum.Parse(item, reason, true);
+        }
+
+        if (item.IsPrimitive)
+        {
+            return System.Convert.ChangeType(reason, item);
+        }
+
+        if (item.IsArray)
+        {
+            var splits = reason.Split(';');
+            var source = item.GetElementType()!;
+            var result = Array.CreateInstance(source, splits.Length);
+            for (var i = 0; i < splits.Length; i++)
+            {
+                result.SetValue(Convert(splits[i], source), i);
+            }
+
+            return result;
+        }
+        else
+        {
+            var splits = reason.Split(',');
+            var fields = item.GetFields(Find.Instance);
+            var result = Activator.CreateInstance(item);
+            for (var i = 0; i < splits.Length; i++)
+            {
+                fields[i].SetValue(result, Convert(splits[i], fields[i].FieldType));
+            }
+
+            return result;
+        }
+    }
 }
