@@ -22,6 +22,53 @@ public static class TimeManager
     private static readonly Fixation[] steps = new Fixation[3];
     private static readonly int[] nodes = new int[3];
 
+    private static DateTime Today;
+    private static DateTime Tomorrow;
+
+    private static TimeSpan Timestamp;
+    private static TimeSpan Countdown;
+
+    private static bool Initialized;
+    private static float StartTime;
+
+    public static void Login(DateTime dateTime, float elapseTime)
+    {
+        Today = dateTime.Date;
+        Tomorrow = Today.AddDays(1);
+
+        Countdown = Tomorrow - dateTime;
+        Timestamp = Countdown;
+        StartTime = elapseTime;
+        Initialized = true;
+    }
+
+    public static TimeSpan GetCountdown(DateTime endTime)
+    {
+        return endTime - Tomorrow + Countdown;
+    }
+
+    public static void ElapseUpdate(float elapseTime)
+    {
+        if (Initialized)
+        {
+            var elapsed = elapseTime - StartTime;
+            Countdown = Timestamp - TimeSpan.FromSeconds(elapsed);
+
+            while (Countdown <= TimeSpan.Zero)
+            {
+                Today = Tomorrow;
+                Tomorrow = Today.AddDays(1);
+
+                Countdown += Tomorrow - Today;
+
+                EventManager.Invoke(new TomorrowModified(Tomorrow));
+            }
+
+            Timestamp = Countdown;
+            StartTime = elapseTime;
+        }
+    }
+
     public static void RenderUpdate(Fixation elapseTime)
     {
         UpdateInternal(RENDER, elapseTime);
@@ -51,6 +98,7 @@ public static class TimeManager
 
     internal static void Dispose()
     {
+        Initialized = false;
         Array.Clear(items, 0, items.Length);
         Array.Clear(steps, 0, steps.Length);
         Array.Clear(nodes, 0, nodes.Length);

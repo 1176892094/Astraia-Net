@@ -15,6 +15,8 @@ public readonly record struct NetworkVariable(uint objectId, byte moduleId);
 
 public readonly record struct VariableModified : IEvent;
 
+public readonly record struct TomorrowModified(DateTime dateTime) : IEvent;
+
 public readonly record struct LobbyDisconnect : IEvent;
 
 public readonly record struct LobbyUpdate(List<KcpRoom> rooms) : IEvent;

@@ -12,20 +12,18 @@
 namespace Astraia;
 
 [Serializable]
-public record struct Random(int value)
+public record struct Random(long value)
 {
-    private int value = value;
-
     public int Next()
     {
-        var x = (uint)value;
+        value = unchecked(value + (long)0x9E3779B97F4A7C15UL);
 
-        x ^= x << 13;
-        x ^= x >> 17;
-        x ^= x << 5;
+        var z = (ulong)value;
+        z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9UL;
+        z = (z ^ (z >> 27)) * 0x94D049BB133111EBUL;
+        z ^= z >> 31;
 
-        value = (int)x;
-        return value;
+        return (int)(z >> 32);
     }
 
     public int Next(int max)
@@ -93,12 +91,12 @@ public record struct Random(int value)
         return new Fixation(Sign(min.value, max.value));
     }
 
-    public static implicit operator int(Random random)
+    public static implicit operator long(Random random)
     {
         return random.value;
     }
 
-    public static implicit operator Random(int value)
+    public static implicit operator Random(long value)
     {
         return new Random(value);
     }
