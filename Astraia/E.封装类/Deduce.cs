@@ -12,8 +12,10 @@
 namespace Astraia;
 
 [Serializable]
-public record struct Random(long value)
+public sealed class Deduce(long value)
 {
+    public long value = value;
+
     public int Next()
     {
         value = unchecked(value + (long)0x9E3779B97F4A7C15UL);
@@ -91,13 +93,39 @@ public record struct Random(long value)
         return new Fixation(Sign(min.value, max.value));
     }
 
-    public static implicit operator long(Random random)
+    public T Next<T>() where T : unmanaged, Enum
     {
-        return random.value;
+        return Enum<T>.Values[Next(Enum<T>.Values.Length)];
     }
 
-    public static implicit operator Random(long value)
+    public T Next<T>(T maxValue) where T : unmanaged, Enum
     {
-        return new Random(value);
+        return Enum<T>.Values[Next(maxValue.Index() + 1)];
+    }
+
+    public T Next<T>(T minValue, T maxValue) where T : unmanaged, Enum
+    {
+        return Enum<T>.Values[Next(minValue.Index(), maxValue.Index() + 1)];
+    }
+
+    public T Next<T>(IList<T> source)
+    {
+        return source[Next(0, source.Count)];
+    }
+
+    public T Next<T>(IEnumerable<T> source)
+    {
+        var result = default(T);
+        var count = 0;
+
+        foreach (var item in source)
+        {
+            if (Next(0, ++count) == 0)
+            {
+                result = item;
+            }
+        }
+
+        return result;
     }
 }

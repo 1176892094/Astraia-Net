@@ -17,6 +17,11 @@ public interface IMessage;
 
 public interface IDontDestroy;
 
+public interface ISavable
+{
+    void Savable();
+}
+
 public interface IDequeue
 {
     void Dequeue();

@@ -13,87 +13,78 @@ namespace Astraia;
 
 public static class Seed
 {
-    private static Random random = new(DateTime.Now.Ticks);
+    [ThreadStatic] private static Deduce deduce;
+
+    public static Deduce Deduce => deduce ??= new Deduce(DateTime.Now.Ticks);
 
     public static int Next()
     {
-        return random.Next();
+        return Deduce.Next();
     }
 
     public static int Next(int max)
     {
-        return random.Next(max);
+        return Deduce.Next(max);
     }
 
     public static int Next(int min, int max)
     {
-        return random.Next(min, max);
+        return Deduce.Next(min, max);
     }
 
     public static int Sign(int min, int max)
     {
-        return random.Sign(min, max);
+        return Deduce.Sign(min, max);
     }
 
     public static int Integer()
     {
-        return random.GetHashCode();
+        return Deduce.GetHashCode();
     }
 
     public static Fixation Next(Fixation max)
     {
-        return random.Next(max);
+        return Deduce.Next(max);
     }
 
     public static Fixation Next(Fixation min, Fixation max)
     {
-        return random.Next(min, max);
+        return Deduce.Next(min, max);
     }
 
     public static Fixation Sign(Fixation min, Fixation max)
     {
-        return random.Sign(min, max);
+        return Deduce.Sign(min, max);
     }
 
     public static Fixation Percent()
     {
-        return random.Next(100f);
+        return Deduce.Next(100f);
     }
 
     public static T Next<T>(IList<T> source)
     {
-        return source[Next(0, source.Count)];
+        return Deduce.Next(source);
     }
 
     public static T Next<T>(IEnumerable<T> source)
     {
-        var result = default(T);
-        var count = 0;
-
-        foreach (var item in source)
-        {
-            if (Next(0, ++count) == 0)
-            {
-                result = item;
-            }
-        }
-
-        return result;
+        return Deduce.Next(source);
     }
 
     public static T Next<T>() where T : unmanaged, Enum
     {
-        return Enum<T>.Values[random.Next(Enum<T>.Values.Length)];
+        return Deduce.Next<T>();
     }
 
     public static T Next<T>(T maxValue) where T : unmanaged, Enum
     {
-        return Enum<T>.Values[random.Next(maxValue.Index() + 1)];
+        return Deduce.Next(maxValue);
     }
 
     public static T Next<T>(T minValue, T maxValue) where T : unmanaged, Enum
     {
-        return Enum<T>.Values[random.Next(minValue.Index(), maxValue.Index() + 1)];
+        return Deduce.Next(minValue, maxValue);
     }
 
     public static T[] Array<T>() where T : unmanaged, Enum
@@ -110,20 +101,20 @@ public static class Seed
     {
         return Enum<T>.Indices[value];
     }
+}
 
-    private static class Enum<T> where T : unmanaged, Enum
+internal static class Enum<T> where T : unmanaged, Enum
+{
+    public static readonly Dictionary<T, int> Indices;
+    public static readonly T[] Values;
+
+    static Enum()
     {
-        public static readonly Dictionary<T, int> Indices;
-        public static readonly T[] Values;
-
-        static Enum()
+        Values = (T[])Enum.GetValues(typeof(T));
+        Indices = new Dictionary<T, int>(Values.Length);
+        for (var i = 0; i < Values.Length; i++)
         {
-            Values = (T[])Enum.GetValues(typeof(T));
-            Indices = new Dictionary<T, int>(Values.Length);
-            for (var i = 0; i < Values.Length; i++)
-            {
-                Indices[Values[i]] = i;
-            }
+            Indices[Values[i]] = i;
         }
     }
 }

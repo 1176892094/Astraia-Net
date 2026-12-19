@@ -18,55 +18,67 @@ public static class TimeManager
     private const int PHYSIC = 1;
     private const int ACCEPT = 2;
 
+    private static readonly Dictionary<int, ISavable> saves = new Dictionary<int, ISavable>();
     private static readonly IAwaiter[] items = new IAwaiter[3 * LENGTH];
     private static readonly Fixation[] steps = new Fixation[3];
     private static readonly int[] nodes = new int[3];
 
-    private static DateTime Today;
-    private static DateTime Tomorrow;
+    private static DateTime today;
+    private static DateTime tomorrow;
 
-    private static TimeSpan Timestamp;
-    private static TimeSpan Countdown;
+    private static TimeSpan timestamp;
+    private static TimeSpan countdown;
 
-    private static bool Initialized;
-    private static float StartTime;
+    private static bool initialized;
+    private static float startTime;
 
     public static void Login(DateTime dateTime, float elapseTime)
     {
-        Today = dateTime.Date;
-        Tomorrow = Today.AddDays(1);
+        today = dateTime.Date;
+        tomorrow = today.AddDays(1);
 
-        Countdown = Tomorrow - dateTime;
-        Timestamp = Countdown;
-        StartTime = elapseTime;
-        Initialized = true;
+        countdown = tomorrow - dateTime;
+        timestamp = countdown;
+        startTime = elapseTime;
+        initialized = true;
+    }
+
+    public static void SetDirty(ISavable save)
+    {
+        saves[save.GetHashCode()] = save;
     }
 
     public static TimeSpan GetCountdown(DateTime endTime)
     {
-        return endTime - Tomorrow + Countdown;
+        return endTime - tomorrow + countdown;
     }
 
     public static void ElapseUpdate(float elapseTime)
     {
-        if (Initialized)
+        if (initialized)
         {
-            var elapsed = elapseTime - StartTime;
-            Countdown = Timestamp - TimeSpan.FromSeconds(elapsed);
+            var elapsed = elapseTime - startTime;
+            countdown = timestamp - TimeSpan.FromSeconds(elapsed);
 
-            while (Countdown <= TimeSpan.Zero)
+            while (countdown <= TimeSpan.Zero)
             {
-                Today = Tomorrow;
-                Tomorrow = Today.AddDays(1);
+                today = tomorrow;
+                tomorrow = today.AddDays(1);
 
-                Countdown += Tomorrow - Today;
-
-                EventManager.Invoke(new TomorrowModified(Tomorrow));
+                countdown += tomorrow - today;
+                EventManager.Invoke(new TomorrowModified(tomorrow));
             }
 
-            Timestamp = Countdown;
-            StartTime = elapseTime;
+            timestamp = countdown;
+            startTime = elapseTime;
         }
+
+        foreach (var save in saves.Values)
+        {
+            save.Savable();
+        }
+
+        saves.Clear();
     }
 
     public static void RenderUpdate(Fixation elapseTime)
@@ -98,7 +110,8 @@ public static class TimeManager
 
     internal static void Dispose()
     {
-        Initialized = false;
+        saves.Clear();
+        initialized = false;
         Array.Clear(items, 0, items.Length);
         Array.Clear(steps, 0, steps.Length);
         Array.Clear(nodes, 0, nodes.Length);
