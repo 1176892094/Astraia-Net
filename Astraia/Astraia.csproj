@@ -5,7 +5,7 @@
         <RootNamespace>Astraia</RootNamespace>
 
         <Nullable>disable</Nullable>
-        <LangVersion>latest</LangVersion>
+        <LangVersion>12</LangVersion>
         <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 
         <DebugType>None</DebugType>
