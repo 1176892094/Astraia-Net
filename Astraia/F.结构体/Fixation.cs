@@ -14,7 +14,7 @@ namespace Astraia;
 [Serializable]
 public readonly record struct Fixation(int value)
 {
-    private const int BIT = 16;
+    private const int BIT = 14;
     private const int FIX = 1 << BIT;
 
     public static readonly Fixation One = new(FIX);

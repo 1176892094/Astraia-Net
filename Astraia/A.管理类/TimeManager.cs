@@ -23,23 +23,16 @@ public static class TimeManager
     private static readonly Fixation[] steps = new Fixation[3];
     private static readonly int[] nodes = new int[3];
 
-    private static DateTime today;
-    private static DateTime tomorrow;
-
-    private static TimeSpan timestamp;
-    private static TimeSpan countdown;
-
     private static bool initialized;
-    private static float startTime;
+    private static double startTime;
+    private static DateTime startDate;
+    private static DateTime timestamp;
 
-    public static void Login(DateTime dateTime, float elapseTime)
+    public static void Login(DateTime dateTime, double elapseTime)
     {
-        today = dateTime.Date;
-        tomorrow = today.AddDays(1);
-
-        countdown = tomorrow - dateTime;
-        timestamp = countdown;
+        startDate = dateTime;
         startTime = elapseTime;
+        timestamp = dateTime.Date;
         initialized = true;
     }
 
@@ -48,29 +41,21 @@ public static class TimeManager
         saves[save.GetHashCode()] = save;
     }
 
-    public static TimeSpan GetCountdown(DateTime endTime)
+    public static DateTime GetDateTime(double elapseTime)
     {
-        return endTime - tomorrow + countdown;
+        return startDate + TimeSpan.FromSeconds(elapseTime - startTime);
     }
 
-    public static void ElapseUpdate(float elapseTime)
+    public static void ElapseUpdate(double elapseTime)
     {
         if (initialized)
         {
-            var elapsed = elapseTime - startTime;
-            countdown = timestamp - TimeSpan.FromSeconds(elapsed);
-
-            while (countdown <= TimeSpan.Zero)
+            var now = GetDateTime(elapseTime);
+            while (timestamp < now.Date)
             {
-                today = tomorrow;
-                tomorrow = today.AddDays(1);
-
-                countdown += tomorrow - today;
-                EventManager.Invoke(new TomorrowModified(tomorrow));
+                timestamp = timestamp.AddDays(1);
+                EventManager.Invoke(new TomorrowModified(timestamp));
             }
-
-            timestamp = countdown;
-            startTime = elapseTime;
         }
 
         foreach (var save in saves.Values)
