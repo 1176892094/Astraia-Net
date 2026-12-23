@@ -16,7 +16,7 @@ public abstract class Connection
 {
     private readonly Dictionary<int, NetworkWriter> writers = new();
     private readonly NetworkReader reader = new();
-    
+
     public int Count => reader.Count;
 
     internal void Update()
@@ -50,7 +50,7 @@ public abstract class Connection
 
         if (writer.position > GetLength(pass))
         {
-            Log.Error($"发送消息数量过大！消息大小: {writer.position}");
+            Log.Error("发送消息数量过大！消息大小: ".Concat(writer.position));
             return;
         }
 

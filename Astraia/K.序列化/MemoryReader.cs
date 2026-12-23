@@ -49,7 +49,7 @@ public class MemoryReader : IDisposable
         var reader = Reader<T>.reader;
         if (reader == null)
         {
-            throw new NullReferenceException($"没有找到读取器: {typeof(T)}");
+            throw new NullReferenceException("没有找到读取器: ".Concat(typeof(T)));
         }
 
         return reader(this);

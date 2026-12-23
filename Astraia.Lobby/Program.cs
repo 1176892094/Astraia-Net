@@ -67,7 +67,7 @@ internal static class Program
             connection.StartServer();
             Log.Info("传输初始化...");
 
-            Host.Start("http://*:{0}/".Format(port), HttpThread);
+            Host.Start($"http://*:{port}/", HttpThread);
             Log.Info("开始进行传输...");
         }
         catch (Exception e)
@@ -96,19 +96,19 @@ internal static class Program
     private static void Info(string message)
     {
         Console.ForegroundColor = ConsoleColor.White;
-        Console.WriteLine("[{0}] {1}".Format(DateTime.Now.ToString("MM-dd HH:mm:ss"), message));
+        Console.WriteLine($"[{DateTime.Now:MM-dd HH:mm:ss}] {message}");
     }
 
     private static void Warn(string message)
     {
         Console.ForegroundColor = ConsoleColor.Yellow;
-        Console.WriteLine("[{0}] {1}".Format(DateTime.Now.ToString("MM-dd HH:mm:ss"), message));
+        Console.WriteLine($"[{DateTime.Now:MM-dd HH:mm:ss}] {message}");
     }
 
     private static void Error(string message)
     {
         Console.ForegroundColor = ConsoleColor.Red;
-        Console.WriteLine("[{0}] {1}".Format(DateTime.Now.ToString("MM-dd HH:mm:ss"), message));
+        Console.WriteLine($"[{DateTime.Now:MM-dd HH:mm:ss}] {message}");
     }
 
     private static async Task HttpThread(HttpListenerRequest request, HttpListenerResponse response)
@@ -190,7 +190,7 @@ internal static class Program
 
                 rooms.Add(id, room);
                 clients.Add(clientId, room);
-                Log.Info("客户端 {0} 创建房间。 房间名称: {1} 房间数: {2} 连接数: {3}".Format(clientId, room.Name, rooms.Count, clients.Count));
+                Log.Info($"客户端 {clientId} 创建房间。 房间名称: {room.Name} 房间数: {rooms.Count} 连接数: {clients.Count}");
 
                 using var writer = MemoryWriter.Pop();
                 writer.WriteByte((byte)Message.创建房间成功);
@@ -206,7 +206,7 @@ internal static class Program
                 {
                     room.Members.Add(clientId);
                     clients.Add(clientId, room);
-                    Log.Info("客户端 {0} 加入房间。 房间名称: {1} 房间数: {2} 连接数: {3}".Format(clientId, room.Name, rooms.Count, clients.Count));
+                    Log.Info($"客户端 {clientId} 加入房间。 房间名称: {room.Name} 房间数: {rooms.Count} 连接数: {clients.Count}");
 
                     using var writer = MemoryWriter.Pop();
                     writer.WriteByte((byte)Message.加入房间成功);

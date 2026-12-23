@@ -40,7 +40,7 @@ internal static class NetworkMessage
 
     public static ushort Id(string name)
     {
-        return (ushort)name.GetHash();
+        return (ushort)Emit.ToInt(name);
     }
 }
 

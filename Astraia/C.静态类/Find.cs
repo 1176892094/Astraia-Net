@@ -17,15 +17,123 @@ public static class Find
     public const BindingFlags Instance = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance;
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Assembly ToAssembly(this string name)
+    public static bool IsNullOrEmpty(this string result)
     {
-        return Emit.ToAssembly(name);
+        return string.IsNullOrEmpty(result);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool IsNullOrWhiteSpace(this string result)
+    {
+        return string.IsNullOrWhiteSpace(result);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static string Format(this string format, object arg1)
+    {
+        return string.Format(format, arg1);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static string Format(this string format, object arg1, object arg2)
+    {
+        return string.Format(format, arg1, arg2);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static string Format(this string format, object arg1, object arg2, object arg3)
+    {
+        return string.Format(format, arg1, arg2, arg3);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static string Format(this string format, params object[] args)
+    {
+        return string.Format(format, args);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static string Concat(this string format, object arg1)
+    {
+        return string.Concat(format, arg1);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static string Concat(this string format, object arg1, object arg2)
+    {
+        return string.Concat(format, arg1, arg2);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static string Concat(this string format, object arg1, object arg2, object arg3)
+    {
+        return string.Concat(format, arg1, arg2, arg3);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static string Concat(this string format, params object[] args)
+    {
+        return string.Concat(format, args);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static string Mask(this string result, char mask = '*')
+    {
+        return Fog.Mask(result, mask);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static string Min(this string result, int count, string mask = "")
+    {
+        return Fog.Min(result, count, mask);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static string Max(this string result, int count)
+    {
+        return Fog.Max(result, count);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static int ToInt(this string name)
+    {
+        return Emit.ToInt(name);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static Type ToType(this string name)
     {
         return Emit.ToType(name);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Assembly ToAssembly(this string name)
+    {
+        return Emit.ToAssembly(name);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static int GetBit(this int item, int shift, int bits)
+    {
+        return (item >> shift) & ((1 << bits) - 1);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static int SetBit(this int item, int shift, int bits, int value)
+    {
+        return (item & ~(((1 << bits) - 1) << shift)) | ((value & ((1 << bits) - 1)) << shift);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static long GetBit(this long item, int shift, int bits)
+    {
+        return (item >> shift) & ((1L << bits) - 1);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static long SetBit(this long item, int shift, int bits, int value)
+    {
+        return (item & ~(((1L << bits) - 1) << shift)) | ((value & ((1L << bits) - 1)) << shift);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

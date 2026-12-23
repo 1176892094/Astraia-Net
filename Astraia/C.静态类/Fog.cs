@@ -11,15 +11,8 @@
 
 namespace Astraia;
 
-internal static class Bad
+internal static class Fog
 {
-    private sealed class Node
-    {
-        public readonly Dictionary<char, int> Next = new();
-        public int Index;
-        public int Length;
-    }
-
     private static readonly List<Node> nodes = new();
 
     public static void SetUp(string input)
@@ -108,7 +101,7 @@ internal static class Bad
         }
     }
 
-    public static string Replace(string input, char mask = '*')
+    public static string Mask(string input, char mask)
     {
         if (!string.IsNullOrEmpty(input))
         {
@@ -166,5 +159,66 @@ internal static class Bad
         }
 
         return nodes[0].Next.TryGetValue(c, out next) ? next : 0;
+    }
+
+    public static string Min(string result, int count, string mask)
+    {
+        var width = 0;
+        var value = result.Length;
+
+        for (var i = 0; i < value; i++)
+        {
+            width += result[i] > 255 ? 2 : 1;
+        }
+
+        if (width <= count)
+        {
+            return result + new string(' ', count - width);
+        }
+
+        var index = 0;
+        var current = 0;
+
+        while (index < value)
+        {
+            var w = result[index] > 255 ? 2 : 1;
+
+            if (current + w + mask.Length > count)
+            {
+                break;
+            }
+
+            current += w;
+            index++;
+        }
+
+        return result.Substring(0, index) + mask;
+    }
+
+    public static string Max(string result, int count)
+    {
+        var value = string.Empty;
+        var input = 0;
+
+        foreach (var c in result)
+        {
+            var width = c > 255 ? 2 : 1;
+            if (input + width > count)
+            {
+                break;
+            }
+
+            input += width;
+            value += c;
+        }
+
+        return value;
+    }
+
+    private sealed class Node
+    {
+        public readonly Dictionary<char, int> Next = new();
+        public int Index;
+        public int Length;
     }
 }

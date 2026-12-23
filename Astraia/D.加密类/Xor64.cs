@@ -81,12 +81,12 @@ public struct Xor64 : IEquatable<Xor64>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public int GetBit(int shift, int bits)
     {
-        return (int)((Value >> shift) & ((1L << bits) - 1));
+        return (int)Value.GetBit(shift, bits);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void SetBit(int shift, int bits, int value)
     {
-        Value = (Value & ~(((1L << bits) - 1) << shift)) | ((value & ((1L << bits) - 1)) << shift);
+        Value = Value.SetBit(shift, bits, value);
     }
 }

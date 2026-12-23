@@ -55,7 +55,7 @@ public class MemoryWriter : IDisposable
         var writer = Writer<T>.writer;
         if (writer == null)
         {
-            throw new NullReferenceException($"没有找到写入器: {typeof(T)}");
+            throw new NullReferenceException("没有找到写入器: ".Concat(typeof(T)));
         }
 
         writer(this, value);

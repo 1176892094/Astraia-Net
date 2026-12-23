@@ -42,7 +42,7 @@ public abstract class Async : IAwaiter, INotifyCompletion
         }
         catch (Exception e)
         {
-            Log.Info($"打断异步方法：\n{e}");
+            Log.Info("打断异步方法：\n".Concat(e));
         }
         finally
         {

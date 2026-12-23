@@ -23,21 +23,12 @@ internal static class Emit
     private const BindingFlags Instance = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance;
     private const BindingFlags Declared = Static | Instance | BindingFlags.DeclaredOnly;
 
-    public static Assembly ToAssembly(string name)
+    public static int ToInt(string name)
     {
-        if (assemblies.TryGetValue(name, out var result))
+        var result = 23;
+        foreach (var c in name)
         {
-            return result;
-        }
-
-        foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
-        {
-            if (assembly.GetName().Name == name)
-            {
-                result = assembly;
-                assemblies[name] = assembly;
-                break;
-            }
+            result = result * 31 + c;
         }
 
         return result;
@@ -74,6 +65,26 @@ internal static class Emit
                 {
                     cacheTypes[name] = result;
                 }
+            }
+        }
+
+        return result;
+    }
+
+    public static Assembly ToAssembly(string name)
+    {
+        if (assemblies.TryGetValue(name, out var result))
+        {
+            return result;
+        }
+
+        foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
+        {
+            if (assembly.GetName().Name == name)
+            {
+                result = assembly;
+                assemblies[name] = assembly;
+                break;
             }
         }
 
