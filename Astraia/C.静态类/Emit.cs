@@ -23,7 +23,7 @@ internal static class Emit
     private const BindingFlags Instance = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance;
     private const BindingFlags Declared = Static | Instance | BindingFlags.DeclaredOnly;
 
-    public static Assembly GetAssembly(string name)
+    public static Assembly ToAssembly(string name)
     {
         if (assemblies.TryGetValue(name, out var result))
         {
@@ -43,7 +43,7 @@ internal static class Emit
         return result;
     }
 
-    public static Type GetCache(string name)
+    public static Type ToType(string name)
     {
         if (cacheTypes.TryGetValue(name, out var result))
         {
@@ -66,7 +66,7 @@ internal static class Emit
         }
         else
         {
-            var assembly = GetAssembly(name.Substring(index + 1).Trim());
+            var assembly = ToAssembly(name.Substring(index + 1).Trim());
             if (assembly != null)
             {
                 result = assembly.GetType(name.Substring(0, index));

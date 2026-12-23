@@ -17,15 +17,15 @@ public static class Find
     public const BindingFlags Instance = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance;
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Assembly GetAssembly(this string name)
+    public static Assembly ToAssembly(this string name)
     {
-        return Emit.GetAssembly(name);
+        return Emit.ToAssembly(name);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Type GetCache(this string name)
+    public static Type ToType(this string name)
     {
-        return Emit.GetCache(name);
+        return Emit.ToType(name);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

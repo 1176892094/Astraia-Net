@@ -86,7 +86,7 @@ public static class StringExtensions
 
     public static string Mask(this string result, char mask = '*')
     {
-        return Bad.Filter(result, mask);
+        return Bad.Replace(result, mask);
     }
 
     public static string Limit(this string result, int count)

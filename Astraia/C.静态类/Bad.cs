@@ -22,25 +22,25 @@ internal static class Bad
 
     private static readonly List<Node> nodes = new();
 
-    public static void SetUp(string text)
+    public static void SetUp(string input)
     {
         nodes.Clear();
         nodes.Add(new Node());
 
-        if (string.IsNullOrEmpty(text))
+        if (string.IsNullOrEmpty(input))
         {
             return;
         }
 
         var start = 0;
-        for (var i = 0; i <= text.Length; i++)
+        for (var i = 0; i <= input.Length; i++)
         {
-            if (i == text.Length || text[i] == '\n')
+            if (i == input.Length || input[i] == '\n')
             {
                 var count = i - start;
                 if (count > 0)
                 {
-                    var word = text.Substring(start, count).Trim();
+                    var word = input.Substring(start, count).Trim();
                     if (word.Length > 0)
                     {
                         Add(word);
@@ -51,7 +51,7 @@ internal static class Bad
             }
         }
 
-        Build();
+        Enqueue();
     }
 
     private static void Add(string word)
@@ -73,7 +73,7 @@ internal static class Bad
         nodes[current].Length = Math.Max(nodes[current].Length, word.Length);
     }
 
-    private static void Build()
+    private static void Enqueue()
     {
         var queue = new Queue<int>();
 
@@ -108,24 +108,21 @@ internal static class Bad
         }
     }
 
-    public static string Filter(string text, char mask = '*')
+    public static string Replace(string input, char mask = '*')
     {
-        if (string.IsNullOrEmpty(text))
+        if (!string.IsNullOrEmpty(input))
         {
-            return text;
+            var output = new char[input.Length];
+            if (Execute(input, output, mask))
+            {
+                return new string(output);
+            }
         }
 
-        var buffer = new char[text.Length];
-
-        if (TryFilter(text, buffer, mask))
-        {
-            return new string(buffer);
-        }
-
-        return text;
+        return input;
     }
 
-    private static bool TryFilter(string input, char[] output, char mask)
+    private static bool Execute(string input, char[] output, char mask)
     {
         input.CopyTo(0, output, 0, input.Length);
 
@@ -137,13 +134,13 @@ internal static class Bad
         {
             state = Move(state, input[i]);
 
-            var length = nodes[state].Length;
+            var count = nodes[state].Length;
 
-            if (length > 0)
+            if (count > 0)
             {
                 bad = true;
 
-                var start = i - length + 1;
+                var start = i - count + 1;
 
                 for (var j = start; j <= i; j++)
                 {
