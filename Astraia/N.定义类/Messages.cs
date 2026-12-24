@@ -11,7 +11,7 @@
 
 namespace Astraia;
 
-public readonly record struct NetworkVariable(uint objectId, byte moduleId);
+public readonly record struct NetworkVariable(uint spawnId, byte moduleId);
 
 public readonly record struct VariableModified : IEvent;
 
