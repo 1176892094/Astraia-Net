@@ -61,9 +61,9 @@ internal static class Program
             }
 
             connection.port = port;
-            connection.server.onConnect = Connect;
-            connection.server.onReceive = Receive;
-            connection.server.onDisconnect = Disconnect;
+            connection.server.onConnect += Connect;
+            connection.server.onReceive += Receive;
+            connection.server.onDisconnect += Disconnect;
             connection.StartServer();
             Log.Info("传输初始化...");
 

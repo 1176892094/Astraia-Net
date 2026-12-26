@@ -36,7 +36,7 @@ internal sealed class NetworkAuthority : Transport
 
     public override void Start(bool isRemote)
     {
-        this.isRemote = true;
+        this.isRemote = isRemote;
         Instance.client.onConnect -= Connect;
         Instance.client.onDisconnect -= Stop;
         Instance.client.onReceive -= Receive;
@@ -54,7 +54,6 @@ internal sealed class NetworkAuthority : Transport
         using var reader = MemoryReader.Pop(readData);
         var readList = KcpRoom.Read(reader);
         EventManager.Invoke(new LobbyUpdate(readList));
-        Log.Info(string.Join('\n', readList));
     }
 
     internal void Submit()
@@ -122,12 +121,12 @@ internal sealed class NetworkAuthority : Transport
                     var clientId = reader.ReadInt32();
                     clients.Add(clientId, objectId);
                     players.Add(objectId, clientId);
-                    server.onConnect(objectId);
+                    server.Connect(objectId);
                 }
 
                 if (isClient)
                 {
-                    client.onConnect(serverId);
+                    client.Connect(serverId);
                 }
             }
             else if (opcode == Message.离开房间成功)
@@ -135,7 +134,7 @@ internal sealed class NetworkAuthority : Transport
                 if (isClient)
                 {
                     isClient = false;
-                    client.onDisconnect(serverId);
+                    client.Disconnect(serverId);
                 }
             }
             else if (opcode == Message.同步网络数据)
@@ -146,13 +145,13 @@ internal sealed class NetworkAuthority : Transport
                     var clientId = reader.ReadInt32();
                     if (clients.TryGetValue(clientId, out var playerId))
                     {
-                        server.onReceive(playerId, message, pass);
+                        server.Receive(playerId, message, pass);
                     }
                 }
 
                 if (isClient)
                 {
-                    client.onReceive(serverId, message, pass);
+                    client.Receive(serverId, message, pass);
                 }
             }
             else if (opcode == Message.断开玩家连接)
@@ -162,7 +161,7 @@ internal sealed class NetworkAuthority : Transport
                     var clientId = reader.ReadInt32();
                     if (clients.TryGetValue(clientId, out var playerId))
                     {
-                        server.onDisconnect(playerId);
+                        server.Disconnect(playerId);
                         clients.Remove(clientId);
                         players.Remove(playerId);
                     }

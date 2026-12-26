@@ -11,7 +11,7 @@
 
 namespace Astraia;
 
-internal sealed class KcpClient(KcpEvent Event, byte[] buffer)
+internal sealed class KcpClient(KcpEvent onEvent, byte[] buffer)
 {
     private State state = State.Failure;
     private Socket socket;
@@ -44,7 +44,7 @@ internal sealed class KcpClient(KcpEvent Event, byte[] buffer)
         catch (SocketException e)
         {
             Log.Warn($"无法解析主机地址: {address}\n{e}");
-            Event.onDisconnect(0);
+            onEvent.Disconnect(0);
         }
     }
 
@@ -53,7 +53,7 @@ internal sealed class KcpClient(KcpEvent Event, byte[] buffer)
         if (state != State.Failure)
         {
             kcpPeer.SendData(segment, pass);
-            Event.onSend?.Invoke(0, segment);
+            onEvent.Send(0, segment);
         }
     }
 
@@ -97,11 +97,11 @@ internal sealed class KcpClient(KcpEvent Event, byte[] buffer)
         {
             var kcpData = new KcpEvent();
             kcpPeer = new KcpPeer(kcpData, nameof(KcpClient));
-            kcpData.onConnect = OnConnect;
-            kcpData.onDisconnect = OnDisconnect;
-            kcpData.onError = OnError;
-            kcpData.onReceive = OnReceive;
-            kcpData.onSend = OnSend;
+            kcpData.onConnect += OnConnect;
+            kcpData.onDisconnect += OnDisconnect;
+            kcpData.onError += onEvent.Error;
+            kcpData.onReceive += onEvent.Receive;
+            kcpData.onSend += OnSend;
         }
 
         kcpPeer.Rebuild();
@@ -111,7 +111,7 @@ internal sealed class KcpClient(KcpEvent Event, byte[] buffer)
     {
         Log.Info($"客户端 {serverId} 连接到服务器。");
         state = State.Success;
-        Event.onConnect(serverId);
+        onEvent.Connect(serverId);
     }
 
     private void OnDisconnect(int serverId)
@@ -121,17 +121,7 @@ internal sealed class KcpClient(KcpEvent Event, byte[] buffer)
         socket.Close();
         socket = null;
         endPoint = null;
-        Event.onDisconnect(serverId);
-    }
-
-    private void OnError(int serverId, Error error, string message)
-    {
-        Event.onError(serverId, error, message);
-    }
-
-    private void OnReceive(int serverId, ArraySegment<byte> segment, int pass)
-    {
-        Event.onReceive(serverId, segment, pass);
+        onEvent.Disconnect(serverId);
     }
 
     private void OnSend(int serverId, ArraySegment<byte> segment)

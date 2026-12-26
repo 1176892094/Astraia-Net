@@ -11,7 +11,7 @@
 
 namespace Astraia;
 
-internal sealed class KcpPeer(KcpEvent Event, string name)
+internal sealed class KcpPeer(KcpEvent onEvent, string name)
 {
     private readonly byte[] rawSendBuffer = new byte[Const.MTU_DEF];
     private readonly byte[] kcpSendBuffer = new byte[Const.KCP_LEN + 1];
@@ -44,7 +44,7 @@ internal sealed class KcpPeer(KcpEvent Event, string name)
             Buffer.MemoryCopy(bytes, dest, count, count);
         }
 
-        Event.onSend(identity, new ArraySegment<byte>(rawSendBuffer, 0, Const.HEAD_SIZE + count));
+        onEvent.Send(identity, new ArraySegment<byte>(rawSendBuffer, 0, Const.HEAD_SIZE + count));
     }
 
     public void Handshake(int identity)
@@ -55,7 +55,7 @@ internal sealed class KcpPeer(KcpEvent Event, string name)
 
     private void OnError(Error error, string message)
     {
-        Event.onError(identity, error, message);
+        onEvent.Error(identity, error, message);
     }
 
     private bool TryReceive(out Opcode message, out ArraySegment<byte> segment)
@@ -115,7 +115,7 @@ internal sealed class KcpPeer(KcpEvent Event, string name)
         {
             if (state == State.Success)
             {
-                Event.onReceive(identity, message, Pass.UDP);
+                onEvent.Receive(identity, message, Pass.UDP);
                 nextTime = (int)watch.ElapsedMilliseconds;
             }
         }
@@ -156,7 +156,7 @@ internal sealed class KcpPeer(KcpEvent Event, string name)
             Buffer.BlockCopy(segment.Array!, segment.Offset, rawSendBuffer, Const.HEAD_SIZE, segment.Count);
         }
 
-        Event.onSend(identity, new ArraySegment<byte>(rawSendBuffer, 0, segment.Count + Const.HEAD_SIZE));
+        onEvent.Send(identity, new ArraySegment<byte>(rawSendBuffer, 0, segment.Count + Const.HEAD_SIZE));
     }
 
     public void SendData(ArraySegment<byte> segment, int pass)
@@ -194,7 +194,7 @@ internal sealed class KcpPeer(KcpEvent Event, string name)
         finally
         {
             state = State.Failure;
-            Event.onDisconnect(identity);
+            onEvent.Disconnect(identity);
         }
     }
 
@@ -242,7 +242,7 @@ internal sealed class KcpPeer(KcpEvent Event, string name)
                 case Opcode.握手:
                     state = State.Success;
                     identity = Common.Decode(segment.Array, segment.Offset);
-                    Event.onConnect(identity);
+                    onEvent.Connect(identity);
                     break;
                 case Opcode.数据:
                     OnError(Error.无效接收, $"{name}接收无效的网络消息。消息类型: {message}");
@@ -271,7 +271,7 @@ internal sealed class KcpPeer(KcpEvent Event, string name)
                     Disconnect();
                     break;
                 case Opcode.数据:
-                    Event.onReceive(identity, segment, Pass.KCP);
+                    onEvent.Receive(identity, segment, Pass.KCP);
                     break;
                 case Opcode.断连:
                     Disconnect();

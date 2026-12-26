@@ -171,29 +171,6 @@ public record struct KcpRoom
         return result;
     }
 
-    public override string ToString()
-    {
-        var builder = new StringBuilder(256);
-
-        builder.AppendLine("<KcpRoom>");
-        builder.Append("  <Host>").Append(Host).AppendLine("</Host>");
-        builder.Append("  <Count>").Append(Count).AppendLine("</Count>");
-        builder.Append("  <Index>").Append(Index).AppendLine("</Index>");
-        builder.Append("  <Type>").Append(Type).AppendLine("</Type>");
-        builder.Append("  <Id>").Append(Id).AppendLine("</Id>");
-        builder.Append("  <Name>").Append(Name).AppendLine("</Name>");
-        builder.Append("  <Data>").Append(Data).AppendLine("</Data>");
-        builder.AppendLine("  <Members>");
-        foreach (var member in Members)
-        {
-            builder.Append("    <Member>").Append(member).AppendLine("</Member>");
-        }
-
-        builder.AppendLine("  </Members>");
-        builder.AppendLine("</KcpRoom>");
-        return builder.ToString();
-    }
-
     public enum Room : byte
     {
         公开,

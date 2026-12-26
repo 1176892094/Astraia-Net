@@ -46,11 +46,13 @@ internal sealed class NetworkTransport : Transport
         kcpServer = new KcpServer(server, new byte[Const.MTU_DEF]);
         if (isRemote)
         {
-            server.onError = OnServerError;
+            server.onError -= OnClientError;
+            server.onError += OnServerError;
         }
         else
         {
-            client.onError = OnClientError;
+            client.onError -= OnClientError;
+            client.onError += OnClientError;
         }
     }
 

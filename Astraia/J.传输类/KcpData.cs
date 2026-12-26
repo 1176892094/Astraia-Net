@@ -13,11 +13,36 @@ namespace Astraia;
 
 internal sealed class KcpEvent
 {
-    public Action<int> onConnect;
-    public Action<int> onDisconnect;
-    public Action<int, Error, string> onError;
-    public Action<int, ArraySegment<byte>> onSend;
-    public Action<int, ArraySegment<byte>, int> onReceive;
+    public event Action<int> onConnect;
+    public event Action<int> onDisconnect;
+    public event Action<int, Error, string> onError;
+    public event Action<int, ArraySegment<byte>, int> onReceive;
+    public event Action<int, ArraySegment<byte>> onSend;
+
+    public void Connect(int id)
+    {
+        onConnect?.Invoke(id);
+    }
+
+    public void Disconnect(int id)
+    {
+        onDisconnect?.Invoke(id);
+    }
+
+    public void Error(int id, Error error, string message)
+    {
+        onError?.Invoke(id, error, message);
+    }
+
+    public void Receive(int id, ArraySegment<byte> segment, int pass)
+    {
+        onReceive?.Invoke(id, segment, pass);
+    }
+
+    public void Send(int id, ArraySegment<byte> segment)
+    {
+        onSend?.Invoke(id, segment);
+    }
 }
 
 internal sealed unsafe class KcpData : IDisposable

@@ -12,7 +12,7 @@
 namespace Astraia;
 
 [Serializable]
-internal sealed class KcpServer(KcpEvent Event, byte[] buffer)
+internal sealed class KcpServer(KcpEvent onEvent, byte[] buffer)
 {
     private Dictionary<int, KcpClient> clients = new();
     private Socket socket;
@@ -49,18 +49,18 @@ internal sealed class KcpServer(KcpEvent Event, byte[] buffer)
         socket.Blocked();
     }
 
-    public void Send(int id, ArraySegment<byte> segment, int pass)
+    public void Send(int clientId, ArraySegment<byte> segment, int pass)
     {
-        if (clients.TryGetValue(id, out var client))
+        if (clients.TryGetValue(clientId, out var client))
         {
             client.kcpPeer.SendData(segment, pass);
-            Event.onSend?.Invoke(id, segment);
+            onEvent.Send(clientId, segment);
         }
     }
 
-    private bool TryReceive(out int id, out ArraySegment<byte> segment)
+    private bool TryReceive(out int clientId, out ArraySegment<byte> segment)
     {
-        id = 0;
+        clientId = 0;
         segment = default;
         try
         {
@@ -68,7 +68,7 @@ internal sealed class KcpServer(KcpEvent Event, byte[] buffer)
             {
                 var count = socket.ReceiveFrom(buffer, 0, buffer.Length, SocketFlags.None, ref endPoint);
                 segment = new ArraySegment<byte>(buffer, 0, count);
-                id = endPoint.GetHashCode();
+                clientId = endPoint.GetHashCode();
                 return true;
             }
 
@@ -85,56 +85,46 @@ internal sealed class KcpServer(KcpEvent Event, byte[] buffer)
         }
     }
 
-    public void Disconnect(int id)
+    public void Disconnect(int clientId)
     {
-        if (clients.TryGetValue(id, out var client))
+        if (clients.TryGetValue(clientId, out var client))
         {
             client.kcpPeer.Disconnect();
         }
     }
 
-    private KcpPeer Register(int id)
+    private KcpPeer Register(int clientId)
     {
         var kcpData = new KcpEvent();
         var kcpPeer = new KcpPeer(kcpData, nameof(KcpServer));
-        kcpData.onConnect = OnConnect;
-        kcpData.onDisconnect = OnDisconnect;
-        kcpData.onError = OnError;
-        kcpData.onReceive = OnReceive;
-        kcpData.onSend = OnSend;
+        kcpData.onConnect += OnConnect;
+        kcpData.onDisconnect += OnDisconnect;
+        kcpData.onError += onEvent.Error;
+        kcpData.onReceive += onEvent.Receive;
+        kcpData.onSend += OnSend;
         kcpPeer.Rebuild();
         return kcpPeer;
 
         void OnConnect(int serverId)
         {
-            Log.Info($"客户端 {id} 连接到服务器。");
-            clients.Add(id, new KcpClient(kcpPeer, endPoint));
-            kcpPeer.Handshake(id);
-            Event.onConnect(id);
+            Log.Info($"客户端 {clientId} 连接到服务器。");
+            clients.Add(clientId, new KcpClient(kcpPeer, endPoint));
+            kcpPeer.Handshake(clientId);
+            onEvent.Connect(clientId);
         }
 
         void OnDisconnect(int serverId)
         {
-            Log.Info($"客户端 {id} 从服务器断开。");
-            removes.Add(id);
-            Event.onDisconnect(id);
-        }
-
-        void OnError(int serverId, Error error, string reason)
-        {
-            Event.onError?.Invoke(id, error, reason);
-        }
-
-        void OnReceive(int serverId, ArraySegment<byte> message, int pass)
-        {
-            Event.onReceive(id, message, pass);
+            Log.Info($"客户端 {clientId} 从服务器断开。");
+            removes.Add(clientId);
+            onEvent.Disconnect(clientId);
         }
 
         void OnSend(int serverId, ArraySegment<byte> segment)
         {
             try
             {
-                if (clients.TryGetValue(id, out var result))
+                if (clients.TryGetValue(clientId, out var result))
                 {
                     if (socket.Poll(0, SelectMode.SelectWrite))
                     {
@@ -154,15 +144,15 @@ internal sealed class KcpServer(KcpEvent Event, byte[] buffer)
 
     public void EarlyUpdate()
     {
-        while (TryReceive(out var id, out var segment))
+        while (TryReceive(out var clientId, out var segment))
         {
-            if (clients.TryGetValue(id, out var client))
+            if (clients.TryGetValue(clientId, out var client))
             {
                 client.kcpPeer.Input(segment);
             }
             else
             {
-                var kcpPeer = Register(id);
+                var kcpPeer = Register(clientId);
                 kcpPeer.Input(segment);
                 kcpPeer.EarlyUpdate();
             }
