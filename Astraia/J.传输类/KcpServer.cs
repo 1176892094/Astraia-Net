@@ -95,7 +95,7 @@ internal sealed class KcpServer(KcpServerEvent Event, byte[] buffer)
 
     private KcpPeer Register(int id)
     {
-        var kcpData = new KcpClientEvent();
+        var kcpData = new KcpServerEvent();
         var kcpPeer = new KcpPeer(kcpData, nameof(KcpServer));
         kcpData.onConnect = OnConnect;
         kcpData.onDisconnect = OnDisconnect;
@@ -120,17 +120,17 @@ internal sealed class KcpServer(KcpServerEvent Event, byte[] buffer)
             Event.onDisconnect(id);
         }
 
-        void OnError(Error error, string reason)
+        void OnError(int serverId, Error error, string reason)
         {
             Event.onError?.Invoke(id, error, reason);
         }
 
-        void OnReceive(ArraySegment<byte> message, int pass)
+        void OnReceive(int serverId, ArraySegment<byte> message, int pass)
         {
             Event.onReceive(id, message, pass);
         }
 
-        void OnSend(ArraySegment<byte> segment)
+        void OnSend(int serverId, ArraySegment<byte> segment)
         {
             try
             {

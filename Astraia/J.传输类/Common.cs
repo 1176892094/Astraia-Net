@@ -22,14 +22,6 @@ internal sealed class KcpServerEvent
     public Action<int, ArraySegment<byte>, int> onReceive;
 }
 
-internal sealed class KcpClientEvent
-{
-    public Action<int> onConnect;
-    public Action<int> onDisconnect;
-    public Action<Error, string> onError;
-    public Action<ArraySegment<byte>> onSend;
-    public Action<ArraySegment<byte>, int> onReceive;
-}
 
 public static class Pass
 {

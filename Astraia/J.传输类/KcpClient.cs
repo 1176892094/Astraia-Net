@@ -11,7 +11,7 @@
 
 namespace Astraia;
 
-internal sealed class KcpClient(KcpClientEvent Event, byte[] buffer)
+internal sealed class KcpClient(KcpServerEvent Event, byte[] buffer)
 {
     private State state = State.Failure;
     private Socket socket;
@@ -53,7 +53,7 @@ internal sealed class KcpClient(KcpClientEvent Event, byte[] buffer)
         if (state != State.Failure)
         {
             kcpPeer.SendData(segment, pass);
-            Event.onSend?.Invoke(segment);
+            Event.onSend?.Invoke(0, segment);
         }
     }
 
@@ -95,7 +95,7 @@ internal sealed class KcpClient(KcpClientEvent Event, byte[] buffer)
     {
         if (kcpPeer == null)
         {
-            var kcpData = new KcpClientEvent();
+            var kcpData = new KcpServerEvent();
             kcpPeer = new KcpPeer(kcpData, nameof(KcpClient));
             kcpData.onConnect = OnConnect;
             kcpData.onDisconnect = OnDisconnect;
@@ -124,17 +124,17 @@ internal sealed class KcpClient(KcpClientEvent Event, byte[] buffer)
         Event.onDisconnect(serverId);
     }
 
-    private void OnError(Error error, string message)
+    private void OnError(int serverId, Error error, string message)
     {
-        Event.onError(error, message);
+        Event.onError(serverId, error, message);
     }
 
-    private void OnReceive(ArraySegment<byte> segment, int pass)
+    private void OnReceive(int serverId, ArraySegment<byte> segment, int pass)
     {
-        Event.onReceive(segment, pass);
+        Event.onReceive(serverId, segment, pass);
     }
 
-    private void OnSend(ArraySegment<byte> segment)
+    private void OnSend(int serverId, ArraySegment<byte> segment)
     {
         try
         {

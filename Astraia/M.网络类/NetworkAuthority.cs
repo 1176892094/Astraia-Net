@@ -20,7 +20,6 @@ internal sealed class NetworkAuthority : Transport
     private readonly Dictionary<int, int> players = new Dictionary<int, int>();
 
     internal State state = State.Failure;
-    internal int serverId;
     internal int objectId;
     internal int maxPlayer;
     internal bool isClient;
@@ -72,10 +71,9 @@ internal sealed class NetworkAuthority : Transport
     private void Connect(int serverId)
     {
         state = State.Running;
-        this.serverId = serverId;
     }
 
-    internal void Stop(int serverId = 0)
+    internal void Stop(int serverId)
     {
         if (isSaloon)
         {
@@ -92,7 +90,7 @@ internal sealed class NetworkAuthority : Transport
         isRemote = false;
     }
 
-    private void Receive(ArraySegment<byte> segment, int pass)
+    private void Receive(int serverId, ArraySegment<byte> segment, int pass)
     {
         try
         {
@@ -154,7 +152,7 @@ internal sealed class NetworkAuthority : Transport
 
                 if (isClient)
                 {
-                    client.onReceive(message, pass);
+                    client.onReceive(serverId, message, pass);
                 }
             }
             else if (opcode == Message.断开玩家连接)

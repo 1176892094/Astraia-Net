@@ -17,7 +17,7 @@ internal abstract class Transport
     public string address = "localhost";
     public ushort port = 20974;
 
-    public KcpClientEvent client = new KcpClientEvent();
+    public KcpServerEvent client = new KcpServerEvent();
     public KcpServerEvent server = new KcpServerEvent();
 
     public abstract void Start(bool isRemote);
@@ -62,7 +62,7 @@ internal sealed class NetworkTransport : Transport
         }
     }
 
-    private static void OnClientError(Error error, string message)
+    private static void OnClientError(int serverId, Error error, string message)
     {
         Log.Warn($"错误代码: {error}\n{message}");
     }

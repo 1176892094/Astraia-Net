@@ -11,7 +11,7 @@
 
 namespace Astraia;
 
-internal sealed class KcpPeer(KcpClientEvent Event, string name)
+internal sealed class KcpPeer(KcpServerEvent Event, string name)
 {
     private readonly byte[] rawSendBuffer = new byte[Const.MTU_DEF];
     private readonly byte[] kcpSendBuffer = new byte[Const.KCP_LEN + 1];
@@ -44,7 +44,7 @@ internal sealed class KcpPeer(KcpClientEvent Event, string name)
             Buffer.MemoryCopy(bytes, dest, count, count);
         }
 
-        Event.onSend(new ArraySegment<byte>(rawSendBuffer, 0, Const.HEAD_SIZE + count));
+        Event.onSend(identity, new ArraySegment<byte>(rawSendBuffer, 0, Const.HEAD_SIZE + count));
     }
 
     public void Handshake(int identity)
@@ -55,7 +55,7 @@ internal sealed class KcpPeer(KcpClientEvent Event, string name)
 
     private void OnError(Error error, string message)
     {
-        Event.onError(error, message);
+        Event.onError(identity, error, message);
     }
 
     private bool TryReceive(out Opcode message, out ArraySegment<byte> segment)
@@ -115,7 +115,7 @@ internal sealed class KcpPeer(KcpClientEvent Event, string name)
         {
             if (state == State.Success)
             {
-                Event.onReceive(message, Pass.UDP);
+                Event.onReceive(identity, message, Pass.UDP);
                 nextTime = (int)watch.ElapsedMilliseconds;
             }
         }
@@ -156,7 +156,7 @@ internal sealed class KcpPeer(KcpClientEvent Event, string name)
             Buffer.BlockCopy(segment.Array!, segment.Offset, rawSendBuffer, Const.HEAD_SIZE, segment.Count);
         }
 
-        Event.onSend(new ArraySegment<byte>(rawSendBuffer, 0, segment.Count + Const.HEAD_SIZE));
+        Event.onSend(identity, new ArraySegment<byte>(rawSendBuffer, 0, segment.Count + Const.HEAD_SIZE));
     }
 
     public void SendData(ArraySegment<byte> segment, int pass)
@@ -271,7 +271,7 @@ internal sealed class KcpPeer(KcpClientEvent Event, string name)
                     Disconnect();
                     break;
                 case Opcode.数据:
-                    Event.onReceive(segment, Pass.KCP);
+                    Event.onReceive(identity, segment, Pass.KCP);
                     break;
                 case Opcode.断连:
                     Disconnect();
