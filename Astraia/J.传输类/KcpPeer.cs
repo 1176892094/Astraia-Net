@@ -11,7 +11,7 @@
 
 namespace Astraia;
 
-internal sealed class KcpPeer(KcpServerEvent Event, string name)
+internal sealed class KcpPeer(KcpEvent Event, string name)
 {
     private readonly byte[] rawSendBuffer = new byte[Const.MTU_DEF];
     private readonly byte[] kcpSendBuffer = new byte[Const.KCP_LEN + 1];

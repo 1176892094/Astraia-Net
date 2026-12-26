@@ -13,16 +13,6 @@ namespace Astraia;
 
 internal unsafe delegate void SendDelegate(byte* bytes, int count);
 
-internal sealed class KcpServerEvent
-{
-    public Action<int> onConnect;
-    public Action<int> onDisconnect;
-    public Action<int, Error, string> onError;
-    public Action<int, ArraySegment<byte>> onSend;
-    public Action<int, ArraySegment<byte>, int> onReceive;
-}
-
-
 public static class Pass
 {
     public const byte KCP = 1 << 0;

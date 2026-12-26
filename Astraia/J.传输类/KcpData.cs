@@ -11,6 +11,15 @@
 
 namespace Astraia;
 
+internal sealed class KcpEvent
+{
+    public Action<int> onConnect;
+    public Action<int> onDisconnect;
+    public Action<int, Error, string> onError;
+    public Action<int, ArraySegment<byte>> onSend;
+    public Action<int, ArraySegment<byte>, int> onReceive;
+}
+
 internal sealed unsafe class KcpData : IDisposable
 {
     private IKCPCB* kcp;

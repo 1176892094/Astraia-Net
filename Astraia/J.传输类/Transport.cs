@@ -17,8 +17,8 @@ internal abstract class Transport
     public string address = "localhost";
     public ushort port = 20974;
 
-    public KcpServerEvent client = new KcpServerEvent();
-    public KcpServerEvent server = new KcpServerEvent();
+    public KcpEvent client = new KcpEvent();
+    public KcpEvent server = new KcpEvent();
 
     public abstract void Start(bool isRemote);
     public abstract void SendToClient(int clientId, ArraySegment<byte> segment, int pass = Pass.KCP);

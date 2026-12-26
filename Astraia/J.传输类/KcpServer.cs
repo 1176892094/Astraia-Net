@@ -12,7 +12,7 @@
 namespace Astraia;
 
 [Serializable]
-internal sealed class KcpServer(KcpServerEvent Event, byte[] buffer)
+internal sealed class KcpServer(KcpEvent Event, byte[] buffer)
 {
     private Dictionary<int, KcpClient> clients = new();
     private Socket socket;
@@ -95,7 +95,7 @@ internal sealed class KcpServer(KcpServerEvent Event, byte[] buffer)
 
     private KcpPeer Register(int id)
     {
-        var kcpData = new KcpServerEvent();
+        var kcpData = new KcpEvent();
         var kcpPeer = new KcpPeer(kcpData, nameof(KcpServer));
         kcpData.onConnect = OnConnect;
         kcpData.onDisconnect = OnDisconnect;

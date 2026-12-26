@@ -11,7 +11,7 @@
 
 namespace Astraia;
 
-internal sealed class KcpClient(KcpServerEvent Event, byte[] buffer)
+internal sealed class KcpClient(KcpEvent Event, byte[] buffer)
 {
     private State state = State.Failure;
     private Socket socket;
@@ -95,7 +95,7 @@ internal sealed class KcpClient(KcpServerEvent Event, byte[] buffer)
     {
         if (kcpPeer == null)
         {
-            var kcpData = new KcpServerEvent();
+            var kcpData = new KcpEvent();
             kcpPeer = new KcpPeer(kcpData, nameof(KcpClient));
             kcpData.onConnect = OnConnect;
             kcpData.onDisconnect = OnDisconnect;
