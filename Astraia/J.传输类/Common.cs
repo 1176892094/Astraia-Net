@@ -100,16 +100,17 @@ internal enum Message : byte
     身份验证成功 = 1,
     请求进入大厅 = 2,
     进入大厅成功 = 3,
-    请求创建房间 = 4,
-    创建房间成功 = 5,
-    请求加入房间 = 6,
-    加入房间成功 = 7,
-    请求离开房间 = 8,
-    离开房间成功 = 9,
-    请求移除玩家 = 10,
-    断开玩家连接 = 11,
-    更新房间数据 = 12,
-    同步网络数据 = 13
+    进入大厅失败 = 4,
+    请求创建房间 = 5,
+    创建房间成功 = 6,
+    请求加入房间 = 7,
+    加入房间成功 = 8,
+    请求离开房间 = 9,
+    离开房间成功 = 10,
+    请求移除玩家 = 11,
+    断开玩家连接 = 12,
+    更新房间数据 = 13,
+    同步网络数据 = 14
 }
 
 public record struct KcpRoom
@@ -143,10 +144,10 @@ public record struct KcpRoom
         }
     }
 
-    internal static List<KcpRoom> Read(MemoryReader reader)
+    internal static KcpRoom[] Read(MemoryReader reader)
     {
         var count = reader.ReadInt32();
-        var result = new List<KcpRoom>(count);
+        var result = new KcpRoom[count];
         for (var i = 0; i < count; i++)
         {
             var item = new KcpRoom();
@@ -165,7 +166,7 @@ public record struct KcpRoom
                 item.Members.Add(reader.ReadInt32());
             }
 
-            result.Add(item);
+            result[i] = item;
         }
 
         return result;

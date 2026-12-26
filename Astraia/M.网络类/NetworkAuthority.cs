@@ -20,6 +20,7 @@ internal sealed class NetworkAuthority : Transport
     private readonly Dictionary<int, int> players = new Dictionary<int, int>();
 
     internal State state = State.Failure;
+    internal int version;
     internal int objectId;
     internal int maxPlayer;
     internal bool isClient;
@@ -50,10 +51,9 @@ internal sealed class NetworkAuthority : Transport
 
     internal async void Update()
     {
-        var readData = await Host.Http.GetByteArrayAsync("http://{0}:{1}/api/compressed/servers".Format(address, port));
-        using var reader = MemoryReader.Pop(readData);
-        var readList = KcpRoom.Read(reader);
-        EventManager.Invoke(new LobbyUpdate(readList));
+        var segment = await Host.Http.GetByteArrayAsync("http://{0}:{1}/api/compressed/servers".Format(address, port));
+        using var reader = MemoryReader.Pop(segment);
+        EventManager.Invoke(new LobbyUpdate(1, KcpRoom.Read(reader)));
     }
 
     internal void Submit()
@@ -94,78 +94,85 @@ internal sealed class NetworkAuthority : Transport
         try
         {
             using var reader = MemoryReader.Pop(segment);
-            var opcode = (Message)reader.ReadByte();
-            if (opcode == Message.身份验证成功)
+            switch ((Message)reader.ReadByte())
             {
-                using var writer = MemoryWriter.Pop();
-                writer.WriteByte((byte)Message.请求进入大厅);
-                writer.WriteString(roomGuid);
-                Instance.SendToServer(writer);
-            }
-            else if (opcode == Message.进入大厅成功)
-            {
-                state = State.Success;
-                Update();
-            }
-            else if (opcode == Message.创建房间成功)
-            {
-                var index = reader.ReadInt32();
-                Instance.address = reader.ReadString();
-                EventManager.Invoke(new LobbyCreate(index, Instance.address));
-            }
-            else if (opcode == Message.加入房间成功)
-            {
-                if (isServer)
-                {
-                    objectId++;
-                    var clientId = reader.ReadInt32();
-                    clients.Add(clientId, objectId);
-                    players.Add(objectId, clientId);
-                    server.Connect(objectId);
-                }
+                case Message.身份验证成功:
+                    using (var writer = MemoryWriter.Pop())
+                    {
+                        writer.WriteByte((byte)Message.请求进入大厅);
+                        writer.WriteInt32(version);
+                        writer.WriteString(roomGuid);
+                        Instance.SendToServer(writer);
+                    }
 
-                if (isClient)
-                {
-                    client.Connect(serverId);
-                }
-            }
-            else if (opcode == Message.离开房间成功)
-            {
-                if (isClient)
-                {
-                    isClient = false;
+                    break;
+                case Message.进入大厅成功:
+                    state = State.Success;
+                    Update();
+                    break;
+                case Message.进入大厅失败:
                     client.Disconnect(serverId);
-                }
-            }
-            else if (opcode == Message.同步网络数据)
-            {
-                var message = reader.ReadArraySegment();
-                if (isServer)
-                {
-                    var clientId = reader.ReadInt32();
-                    if (clients.TryGetValue(clientId, out var playerId))
+                    EventManager.Invoke(new LobbyUpdate(0, Array.Empty<KcpRoom>()));
+                    break;
+                case Message.创建房间成功:
+                    var index = reader.ReadInt32();
+                    Instance.address = reader.ReadString();
+                    EventManager.Invoke(new LobbyCreate(index, Instance.address));
+                    break;
+                case Message.加入房间成功:
+                    if (isServer)
                     {
-                        server.Receive(playerId, message, pass);
+                        objectId++;
+                        var clientId = reader.ReadInt32();
+                        clients.Add(clientId, objectId);
+                        players.Add(objectId, clientId);
+                        server.Connect(objectId);
                     }
-                }
 
-                if (isClient)
-                {
-                    client.Receive(serverId, message, pass);
-                }
-            }
-            else if (opcode == Message.断开玩家连接)
-            {
-                if (isServer)
-                {
-                    var clientId = reader.ReadInt32();
-                    if (clients.TryGetValue(clientId, out var playerId))
+                    if (isClient)
                     {
-                        server.Disconnect(playerId);
-                        clients.Remove(clientId);
-                        players.Remove(playerId);
+                        client.Connect(serverId);
                     }
-                }
+
+                    break;
+                case Message.离开房间成功:
+                    if (isClient)
+                    {
+                        isClient = false;
+                        client.Disconnect(serverId);
+                    }
+
+                    break;
+                case Message.同步网络数据:
+                    var message = reader.ReadArraySegment();
+                    if (isServer)
+                    {
+                        var clientId = reader.ReadInt32();
+                        if (clients.TryGetValue(clientId, out var playerId))
+                        {
+                            server.Receive(playerId, message, pass);
+                        }
+                    }
+
+                    if (isClient)
+                    {
+                        client.Receive(serverId, message, pass);
+                    }
+
+                    break;
+                case Message.断开玩家连接:
+                    if (isServer)
+                    {
+                        var clientId = reader.ReadInt32();
+                        if (clients.TryGetValue(clientId, out var playerId))
+                        {
+                            server.Disconnect(playerId);
+                            clients.Remove(clientId);
+                            players.Remove(playerId);
+                        }
+                    }
+
+                    break;
             }
         }
         catch (Exception e)

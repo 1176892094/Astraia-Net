@@ -134,6 +134,7 @@ internal static class Program
     [Serializable]
     private class Setting
     {
+        public int Version { get; set; } = 100;
         public string ServerId { get; set; } = Guid.NewGuid().ToString();
         public ushort ServerPort { get; set; } = 8080;
     }
@@ -142,9 +143,16 @@ internal static class Program
 
     public static void Connect(int clientId)
     {
-        connections.Add(clientId);
         using var writer = MemoryWriter.Pop();
-        writer.WriteByte((byte)Message.身份验证成功);
+        if (connections.Add(clientId))
+        {
+            writer.WriteByte((byte)Message.身份验证成功);
+        }
+        else
+        {
+            writer.WriteByte((byte)Message.进入大厅失败);
+        }
+
         connection.SendToClient(clientId, writer);
     }
 
@@ -153,126 +161,125 @@ internal static class Program
         try
         {
             using var reader = MemoryReader.Pop(segment);
-            var opcode = (Message)reader.ReadByte();
-            if (opcode == Message.请求进入大厅)
+            using var writer = MemoryWriter.Pop();
+            switch ((Message)reader.ReadByte())
             {
-                if (connections.Remove(clientId))
-                {
-                    var serverId = reader.ReadString();
-                    if (serverId == setting.ServerId)
+                case Message.请求进入大厅:
+                    if (connections.Remove(clientId))
                     {
-                        using var writer = MemoryWriter.Pop();
-                        writer.WriteByte((byte)Message.进入大厅成功);
+                        var version = reader.ReadInt32();
+                        var serverId = reader.ReadString();
+                        if (serverId == setting.ServerId && version == setting.Version)
+                        {
+                            writer.WriteByte((byte)Message.进入大厅成功);
+                        }
+                        else
+                        {
+                            writer.WriteByte((byte)Message.进入大厅失败);
+                        }
+
                         connection.SendToClient(clientId, writer);
                     }
-                }
-            }
-            else if (opcode == Message.请求创建房间)
-            {
-                Disconnect(clientId);
-                string id;
-                do
-                {
-                    id = Seed.Next(0xAAAAAA, 0xFFFFFF).ToString("X6");
-                } while (rooms.ContainsKey(id));
 
-                var room = new KcpRoom
-                {
-                    Id = id,
-                    Host = clientId,
-                    Name = reader.ReadString(),
-                    Data = reader.ReadString(),
-                    Count = reader.ReadInt32(),
-                    Type = (KcpRoom.Room)reader.ReadInt32(),
-                    Index = indices.Count > 0 ? indices.Dequeue() : ++counter,
-                    Members = new List<int>(),
-                };
+                    break;
+                case Message.请求创建房间:
+                    Disconnect(clientId);
+                    string id;
+                    do
+                    {
+                        id = Seed.Next(0xAAAAAA, 0xFFFFFF).ToString("X6");
+                    } while (rooms.ContainsKey(id));
 
-                rooms.Add(id, room);
-                clients.Add(clientId, room);
-                Log.Info($"客户端 {clientId} 创建房间。 房间名称: {room.Name} 房间数: {rooms.Count} 连接数: {clients.Count}");
+                    var room = new KcpRoom
+                    {
+                        Id = id,
+                        Host = clientId,
+                        Name = reader.ReadString(),
+                        Data = reader.ReadString(),
+                        Count = reader.ReadInt32(),
+                        Type = (KcpRoom.Room)reader.ReadInt32(),
+                        Index = indices.Count > 0 ? indices.Dequeue() : ++counter,
+                        Members = new List<int>(),
+                    };
 
-                using var writer = MemoryWriter.Pop();
-                writer.WriteByte((byte)Message.创建房间成功);
-                writer.WriteInt32(room.Index);
-                writer.WriteString(room.Id);
-                connection.SendToClient(clientId, writer);
-            }
-            else if (opcode == Message.请求加入房间)
-            {
-                Disconnect(clientId);
-                var roomId = reader.ReadString();
-                if (rooms.TryGetValue(roomId, out var room) && room.Members.Count + 1 < room.Count)
-                {
-                    room.Members.Add(clientId);
+                    rooms.Add(id, room);
                     clients.Add(clientId, room);
-                    Log.Info($"客户端 {clientId} 加入房间。 房间名称: {room.Name} 房间数: {rooms.Count} 连接数: {clients.Count}");
+                    Log.Info($"客户端 {clientId} 创建房间。 房间名称: {room.Name} 房间数: {rooms.Count} 连接数: {clients.Count}");
 
-                    using var writer = MemoryWriter.Pop();
-                    writer.WriteByte((byte)Message.加入房间成功);
-                    writer.WriteInt32(clientId);
+                    writer.WriteByte((byte)Message.创建房间成功);
+                    writer.WriteInt32(room.Index);
+                    writer.WriteString(room.Id);
                     connection.SendToClient(clientId, writer);
-                    connection.SendToClient(room.Host, writer);
-                }
-                else
-                {
-                    using var writer = MemoryWriter.Pop();
-                    writer.WriteByte((byte)Message.离开房间成功);
-                    connection.SendToClient(clientId, writer);
-                }
-            }
-            else if (opcode == Message.更新房间数据)
-            {
-                if (clients.TryGetValue(clientId, out var room))
-                {
-                    room.Name = reader.ReadString();
-                    room.Data = reader.ReadString();
-                    room.Count = reader.ReadInt32();
-                    room.Type = (KcpRoom.Room)reader.ReadInt32();
-                    clients[clientId] = room;
-                }
-            }
-            else if (opcode == Message.请求离开房间)
-            {
-                Disconnect(clientId);
-            }
-            else if (opcode == Message.同步网络数据)
-            {
-                var agentId = reader.ReadInt32();
-                var message = reader.ReadArraySegment();
-                if (clients.TryGetValue(clientId, out var room))
-                {
-                    if (message.Count > Connection.GetLength(channel))
+                    break;
+                case Message.请求加入房间:
+                    Disconnect(clientId);
+                    var roomId = reader.ReadString();
+                    if (rooms.TryGetValue(roomId, out room) && room.Members.Count + 1 < room.Count)
                     {
-                        Log.Warn(message.Count);
-                        Disconnect(clientId);
-                        return;
-                    }
+                        room.Members.Add(clientId);
+                        clients.Add(clientId, room);
+                        Log.Info($"客户端 {clientId} 加入房间。 房间名称: {room.Name} 房间数: {rooms.Count} 连接数: {clients.Count}");
 
-                    if (room.Host == clientId)
-                    {
-                        if (room.Members.Contains(agentId))
-                        {
-                            using var writer = MemoryWriter.Pop();
-                            writer.WriteByte((byte)Message.同步网络数据);
-                            writer.WriteArraySegment(message);
-                            connection.SendToClient(agentId, writer, channel);
-                        }
+                        writer.WriteByte((byte)Message.加入房间成功);
+                        writer.WriteInt32(clientId);
+                        connection.SendToClient(clientId, writer);
+                        connection.SendToClient(room.Host, writer);
                     }
                     else
                     {
-                        using var writer = MemoryWriter.Pop();
-                        writer.WriteByte((byte)Message.同步网络数据);
-                        writer.WriteArraySegment(message);
-                        writer.WriteInt32(clientId);
-                        connection.SendToClient(room.Host, writer, channel);
+                        writer.WriteByte((byte)Message.离开房间成功);
+                        connection.SendToClient(clientId, writer);
                     }
-                }
-            }
-            else if (opcode == Message.请求移除玩家)
-            {
-                var agentId = reader.ReadInt32();
-                Disconnect(agentId);
+
+                    break;
+                case Message.更新房间数据:
+                    if (clients.TryGetValue(clientId, out room))
+                    {
+                        room.Name = reader.ReadString();
+                        room.Data = reader.ReadString();
+                        room.Count = reader.ReadInt32();
+                        room.Type = (KcpRoom.Room)reader.ReadInt32();
+                        clients[clientId] = room;
+                    }
+
+                    break;
+                case Message.请求离开房间:
+                    Disconnect(clientId);
+                    break;
+                case Message.同步网络数据:
+                    var otherId = reader.ReadInt32();
+                    var message = reader.ReadArraySegment();
+                    if (clients.TryGetValue(clientId, out room))
+                    {
+                        if (message.Count > Connection.GetLength(channel))
+                        {
+                            Log.Warn(message.Count);
+                            Disconnect(clientId);
+                            return;
+                        }
+
+                        if (room.Host == clientId)
+                        {
+                            if (room.Members.Contains(otherId))
+                            {
+                                writer.WriteByte((byte)Message.同步网络数据);
+                                writer.WriteArraySegment(message);
+                                connection.SendToClient(otherId, writer, channel);
+                            }
+                        }
+                        else
+                        {
+                            writer.WriteByte((byte)Message.同步网络数据);
+                            writer.WriteArraySegment(message);
+                            writer.WriteInt32(clientId);
+                            connection.SendToClient(room.Host, writer, channel);
+                        }
+                    }
+
+                    break;
+                case Message.请求移除玩家:
+                    Disconnect(reader.ReadInt32());
+                    break;
             }
         }
         catch (Exception e)

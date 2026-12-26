@@ -17,11 +17,11 @@ public readonly record struct VariableModified : IEvent;
 
 public readonly record struct TomorrowModified(DateTime dateTime) : IEvent;
 
-public readonly record struct LobbyDisconnect : IEvent;
-
-public readonly record struct LobbyUpdate(List<KcpRoom> rooms) : IEvent;
-
 public readonly record struct LobbyCreate(int index, string address) : IEvent;
+
+public readonly record struct LobbyUpdate(int index, KcpRoom[] rooms) : IEvent;
+
+public readonly record struct LobbyDisconnect : IEvent;
 
 public readonly record struct ServerConnect(int id) : IEvent;
 
