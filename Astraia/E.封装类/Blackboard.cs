@@ -12,10 +12,10 @@
 namespace Astraia;
 
 [Serializable]
-public class Blackboard<TKey>
+public class Blackboard
 {
     private readonly Dictionary<Type, IStorage> storages = new();
-    private readonly Dictionary<TKey, Entry> entries = new();
+    private readonly Dictionary<int, Entry> entries = new();
 
     private Storage<TValue> GetStorage<TValue>()
     {
@@ -28,7 +28,7 @@ public class Blackboard<TKey>
         return (Storage<TValue>)storage;
     }
 
-    public void Set<TValue>(TKey key, TValue value)
+    public void Set<TValue>(int key, TValue value)
     {
         if (entries.TryGetValue(key, out var entry))
         {
@@ -49,7 +49,7 @@ public class Blackboard<TKey>
         }
     }
 
-    public TValue Get<TValue>(TKey key)
+    public TValue Get<TValue>(int key)
     {
         if (entries.TryGetValue(key, out var entry))
         {
@@ -62,7 +62,7 @@ public class Blackboard<TKey>
         return default;
     }
 
-    public bool TryGet<TValue>(TKey key, out TValue value)
+    public bool TryGet<TValue>(int key, out TValue value)
     {
         if (entries.TryGetValue(key, out var entry))
         {

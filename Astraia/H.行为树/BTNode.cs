@@ -13,7 +13,7 @@ namespace Astraia;
 
 public readonly struct Sequence(int index, INode[] nodes) : INode
 {
-    public async Task<State> OnTick(int[] indices, Blackboard<int> root)
+    public async Task<State> OnTick(int[] indices, Blackboard root)
     {
         var current = indices[index];
         while (current < nodes.Length)
@@ -41,7 +41,7 @@ public readonly struct Sequence(int index, INode[] nodes) : INode
 
 public readonly struct Selector(int index, INode[] nodes) : INode
 {
-    public async Task<State> OnTick(int[] indices, Blackboard<int> root)
+    public async Task<State> OnTick(int[] indices, Blackboard root)
     {
         var current = indices[index];
         while (current < nodes.Length)
@@ -69,7 +69,7 @@ public readonly struct Selector(int index, INode[] nodes) : INode
 
 public readonly struct Parallel(bool isAny, INode[] nodes) : INode
 {
-    public async Task<State> OnTick(int[] indices, Blackboard<int> root)
+    public async Task<State> OnTick(int[] indices, Blackboard root)
     {
         if (isAny)
         {
@@ -111,7 +111,7 @@ public readonly struct Parallel(bool isAny, INode[] nodes) : INode
 
 public readonly struct Randomer(int index, INode[] nodes) : INode
 {
-    public async Task<State> OnTick(int[] indices, Blackboard<int> root)
+    public async Task<State> OnTick(int[] indices, Blackboard root)
     {
         if (indices[index] == 0)
         {
@@ -131,7 +131,7 @@ public readonly struct Randomer(int index, INode[] nodes) : INode
 
 public readonly struct Repeater(int index, int count, INode node) : INode
 {
-    public async Task<State> OnTick(int[] indices, Blackboard<int> root)
+    public async Task<State> OnTick(int[] indices, Blackboard root)
     {
         var state = await node.OnTick(indices, root);
         if (state == State.Running)
@@ -152,7 +152,7 @@ public readonly struct Repeater(int index, int count, INode node) : INode
 
 public readonly struct Inverter(INode node) : INode
 {
-    public async Task<State> OnTick(int[] indices, Blackboard<int> root)
+    public async Task<State> OnTick(int[] indices, Blackboard root)
     {
         var state = await node.OnTick(indices, root);
         switch (state)
@@ -167,7 +167,7 @@ public readonly struct Inverter(INode node) : INode
 
 public readonly struct Success(INode node) : INode
 {
-    public async Task<State> OnTick(int[] indices, Blackboard<int> root)
+    public async Task<State> OnTick(int[] indices, Blackboard root)
     {
         var state = await node.OnTick(indices, root);
         return state == State.Running ? State.Running : State.Success;
@@ -176,7 +176,7 @@ public readonly struct Success(INode node) : INode
 
 public readonly struct Failure(INode nodes) : INode
 {
-    public async Task<State> OnTick(int[] indices, Blackboard<int> root)
+    public async Task<State> OnTick(int[] indices, Blackboard root)
     {
         var state = await nodes.OnTick(indices, root);
         return state == State.Running ? State.Running : State.Failure;

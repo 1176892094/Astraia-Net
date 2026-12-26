@@ -13,7 +13,7 @@ namespace Astraia;
 
 public interface INode
 {
-    Task<State> OnTick(int[] indices, Blackboard<int> root);
+    Task<State> OnTick(int[] indices, Blackboard root);
 }
 
 public static class Nodes
