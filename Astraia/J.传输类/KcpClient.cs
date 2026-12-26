@@ -43,7 +43,7 @@ internal sealed class KcpClient(KcpClientEvent Event, byte[] buffer)
         }
         catch (SocketException e)
         {
-            Event.onError(Error.解析失败, $"无法解析主机地址: {address}\n{e}");
+            Log.Warn($"无法解析主机地址: {address}\n{e}");
             Event.onDisconnect(0);
         }
     }

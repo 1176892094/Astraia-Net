@@ -56,7 +56,7 @@ internal sealed class NetworkTransport : Transport
 
     private static void OnServerError(int clientId, Error error, string message)
     {
-        if (error != Error.解析失败 && error != Error.连接超时)
+        if (error != Error.连接超时)
         {
             Log.Warn($"客户端: {clientId}  错误代码: {error}\n{message}");
         }

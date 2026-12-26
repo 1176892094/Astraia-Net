@@ -97,13 +97,12 @@ internal static class Common
 
 internal enum Error : byte
 {
-    解析失败 = 1,
-    连接超时 = 2,
-    网络拥塞 = 3,
-    无效接收 = 4,
-    无效发送 = 5,
-    连接关闭 = 6,
-    未知异常 = 7
+    连接超时 = 1,
+    网络拥塞 = 2,
+    无效接收 = 3,
+    无效发送 = 4,
+    连接关闭 = 5,
+    未知异常 = 6
 }
 
 internal enum Opcode : byte

@@ -11,7 +11,7 @@
 
 namespace Astraia;
 
-internal sealed class KcpPeer(KcpClientEvent Event, string userName)
+internal sealed class KcpPeer(KcpClientEvent Event, string name)
 {
     private readonly byte[] rawSendBuffer = new byte[Const.MTU_DEF];
     private readonly byte[] kcpSendBuffer = new byte[Const.KCP_LEN + 1];
@@ -23,7 +23,7 @@ internal sealed class KcpPeer(KcpClientEvent Event, string userName)
     private int pingTime;
     private int nextTime;
     private int waitTime;
-    private int userData;
+    private int identity;
 
     public unsafe void Rebuild()
     {
@@ -38,7 +38,7 @@ internal sealed class KcpPeer(KcpClientEvent Event, string userName)
     private unsafe void SendReliable(byte* bytes, int count) // pass(1) + userData(4) + header(24) + opcode(1) + data
     {
         rawSendBuffer[0] = Pass.KCP;
-        Common.Encode(rawSendBuffer, 1, userData);
+        Common.Encode(rawSendBuffer, 1, identity);
         fixed (byte* dest = &rawSendBuffer[Const.HEAD_SIZE])
         {
             Buffer.MemoryCopy(bytes, dest, count, count);
@@ -47,10 +47,15 @@ internal sealed class KcpPeer(KcpClientEvent Event, string userName)
         Event.onSend(new ArraySegment<byte>(rawSendBuffer, 0, Const.HEAD_SIZE + count));
     }
 
-    public void Handshake(int userData)
+    public void Handshake(int identity)
     {
-        this.userData = userData;
-        SendReliable(Opcode.握手, BitConverter.GetBytes(userData));
+        this.identity = identity;
+        SendReliable(Opcode.握手, BitConverter.GetBytes(identity));
+    }
+
+    private void OnError(Error error, string message)
+    {
+        Event.onError(error, message);
     }
 
     private bool TryReceive(out Opcode message, out ArraySegment<byte> segment)
@@ -65,14 +70,14 @@ internal sealed class KcpPeer(KcpClientEvent Event, string userName)
 
         if (count > kcpDataBuffer.Length)
         {
-            Event.onError(Error.无效接收, $"{userName}接收网络消息过大。消息大小: {kcpDataBuffer.Length} < {count}。");
+            OnError(Error.无效接收, $"{name}接收网络消息过大。消息大小: {kcpDataBuffer.Length} < {count}。");
             Disconnect();
             return false;
         }
 
         if (kcpData.Receive(kcpDataBuffer, count) < 0)
         {
-            Event.onError(Error.无效接收, $"{userName}接收网络消息失败。");
+            OnError(Error.无效接收, $"{name}接收网络消息失败。");
             Disconnect();
             return false;
         }
@@ -92,9 +97,9 @@ internal sealed class KcpPeer(KcpClientEvent Event, string userName)
 
         var pass = segment.Array![segment.Offset];
         var readData = Common.Decode(segment.Array, segment.Offset + 1);
-        if (state == State.Success && readData != userData)
+        if (state == State.Success && readData != identity)
         {
-            Log.Warn($"{userName}数据校验失败。旧: {userData} 新: {readData}");
+            Log.Warn($"{name}数据校验失败。旧: {identity} 新: {readData}");
             return;
         }
 
@@ -103,7 +108,7 @@ internal sealed class KcpPeer(KcpClientEvent Event, string userName)
         {
             if (kcpData.Input(message.Array, message.Offset, message.Count) != 0)
             {
-                Log.Warn($"{userName}发送可靠消息失败。消息大小: {message.Count - 1}");
+                Log.Warn($"{name}发送可靠消息失败。消息大小: {message.Count - 1}");
             }
         }
         else if (pass == Pass.UDP)
@@ -120,7 +125,7 @@ internal sealed class KcpPeer(KcpClientEvent Event, string userName)
     {
         if (segment.Count > Const.KCP_LEN)
         {
-            Event.onError(Error.无效发送, $"{userName}发送网络消息过大。消息大小: {segment.Count} < {Const.KCP_LEN}");
+            OnError(Error.无效发送, $"{name}发送网络消息过大。消息大小: {segment.Count} < {Const.KCP_LEN}");
             return;
         }
 
@@ -132,7 +137,7 @@ internal sealed class KcpPeer(KcpClientEvent Event, string userName)
 
         if (kcpData.Send(kcpSendBuffer, 0, segment.Count + 1) < 0)
         {
-            Event.onError(Error.无效发送, $"{userName}发送网络消息失败。消息大小: {segment.Count}。");
+            OnError(Error.无效发送, $"{name}发送网络消息失败。消息大小: {segment.Count}。");
         }
     }
 
@@ -140,12 +145,12 @@ internal sealed class KcpPeer(KcpClientEvent Event, string userName)
     {
         if (segment.Count > Const.UDP_LEN)
         {
-            Event.onError(Error.无效发送, $"{userName}发送网络消息过大。消息大小: {segment.Count} < {Const.UDP_LEN}");
+            OnError(Error.无效发送, $"{name}发送网络消息过大。消息大小: {segment.Count} < {Const.UDP_LEN}");
             return;
         }
 
         rawSendBuffer[0] = Pass.UDP;
-        Common.Encode(rawSendBuffer, 1, userData);
+        Common.Encode(rawSendBuffer, 1, identity);
         if (segment.Count > 0)
         {
             Buffer.BlockCopy(segment.Array!, segment.Offset, rawSendBuffer, Const.HEAD_SIZE, segment.Count);
@@ -158,7 +163,7 @@ internal sealed class KcpPeer(KcpClientEvent Event, string userName)
     {
         if (segment.Count == 0)
         {
-            Event.onError(Error.无效发送, $"{userName}尝试发送空消息。");
+            OnError(Error.无效发送, $"{name}尝试发送空消息。");
             Disconnect();
             return;
         }
@@ -189,7 +194,7 @@ internal sealed class KcpPeer(KcpClientEvent Event, string userName)
         finally
         {
             state = State.Failure;
-            Event.onDisconnect(userData);
+            Event.onDisconnect(identity);
         }
     }
 
@@ -198,14 +203,14 @@ internal sealed class KcpPeer(KcpClientEvent Event, string userName)
         var sinceTime = (int)watch.ElapsedMilliseconds;
         if (sinceTime >= nextTime + waitTime)
         {
-            Event.onError(Error.连接超时, $"{userName}在{waitTime / 1000}秒内没有收到任何消息后的连接超时！");
+            OnError(Error.连接超时, $"{name}在{waitTime / 1000}秒内没有收到任何消息后的连接超时！");
             Disconnect();
             return;
         }
 
         if (kcpData.State == unchecked((uint)-1))
         {
-            Event.onError(Error.连接超时, $"{userName}网络消息被重传了{kcpData.Death}次而没有得到确认！");
+            OnError(Error.连接超时, $"{name}网络消息被重传了{kcpData.Death}次而没有得到确认！");
             Disconnect();
             return;
         }
@@ -218,7 +223,7 @@ internal sealed class KcpPeer(KcpClientEvent Event, string userName)
 
         if (kcpData.Count >= 10000)
         {
-            Event.onError(Error.网络拥塞, $"{userName}断开连接，因为它处理数据的速度不够快！");
+            OnError(Error.网络拥塞, $"{name}断开连接，因为它处理数据的速度不够快！");
             Disconnect();
         }
     }
@@ -231,16 +236,16 @@ internal sealed class KcpPeer(KcpClientEvent Event, string userName)
             switch (message)
             {
                 case Opcode.握手 when segment.Count != 4:
-                    Event.onError(Error.无效接收, $"{userName}接收无效的网络消息。消息类型: {message}");
+                    OnError(Error.无效接收, $"{name}接收无效的网络消息。消息类型: {message}");
                     Disconnect();
                     return;
                 case Opcode.握手:
                     state = State.Success;
-                    userData = Common.Decode(segment.Array, segment.Offset);
-                    Event.onConnect(userData);
+                    identity = Common.Decode(segment.Array, segment.Offset);
+                    Event.onConnect(identity);
                     break;
                 case Opcode.数据:
-                    Event.onError(Error.无效接收, $"{userName}接收无效的网络消息。消息类型: {message}");
+                    OnError(Error.无效接收, $"{name}接收无效的网络消息。消息类型: {message}");
                     Disconnect();
                     break;
                 case Opcode.断连:
@@ -258,11 +263,11 @@ internal sealed class KcpPeer(KcpClientEvent Event, string userName)
             switch (message)
             {
                 case Opcode.握手:
-                    Event.onError(Error.无效接收, $"{userName}接收无效的网络消息。消息类型: {message}");
+                    OnError(Error.无效接收, $"{name}接收无效的网络消息。消息类型: {message}");
                     Disconnect();
                     break;
                 case Opcode.数据 when segment.Count == 0:
-                    Event.onError(Error.无效接收, $"{userName}接收无效的网络消息。消息类型: {message}");
+                    OnError(Error.无效接收, $"{name}接收无效的网络消息。消息类型: {message}");
                     Disconnect();
                     break;
                 case Opcode.数据:
@@ -291,17 +296,17 @@ internal sealed class KcpPeer(KcpClientEvent Event, string userName)
         }
         catch (SocketException e)
         {
-            Event.onError(Error.连接关闭, $"{userName}网络发生异常，断开连接。\n{e}");
+            OnError(Error.连接关闭, $"{name}网络发生异常，断开连接。\n{e}");
             Disconnect();
         }
         catch (ObjectDisposedException e)
         {
-            Event.onError(Error.连接关闭, $"{userName}网络发生异常，断开连接。\n{e}");
+            OnError(Error.连接关闭, $"{name}网络发生异常，断开连接。\n{e}");
             Disconnect();
         }
         catch (Exception e)
         {
-            Event.onError(Error.未知异常, $"{userName}网络发生异常，断开连接。\n{e}");
+            OnError(Error.未知异常, $"{name}网络发生异常，断开连接。\n{e}");
             Disconnect();
         }
     }
@@ -317,17 +322,17 @@ internal sealed class KcpPeer(KcpClientEvent Event, string userName)
         }
         catch (SocketException e)
         {
-            Event.onError(Error.连接关闭, $"{userName}网络发生异常，断开连接。\n{e}");
+            OnError(Error.连接关闭, $"{name}网络发生异常，断开连接。\n{e}");
             Disconnect();
         }
         catch (ObjectDisposedException e)
         {
-            Event.onError(Error.连接关闭, $"{userName}网络发生异常，断开连接。\n{e}");
+            OnError(Error.连接关闭, $"{name}网络发生异常，断开连接。\n{e}");
             Disconnect();
         }
         catch (Exception e)
         {
-            Event.onError(Error.未知异常, $"{userName}网络发生异常，断开连接。\n{e}");
+            OnError(Error.未知异常, $"{name}网络发生异常，断开连接。\n{e}");
             Disconnect();
         }
     }
